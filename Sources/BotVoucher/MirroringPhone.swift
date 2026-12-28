@@ -3,11 +3,14 @@ import ScreenCaptureKit
 
 public enum PhoneError: LocalizedError, Equatable {
     case mirroringNotOpen
+    case screenRecordingNotAllowed
 
     public var errorDescription: String? {
         switch self {
         case .mirroringNotOpen:
             "iPhone Mirroring is not open. Open it, connect the phone, and try again."
+        case .screenRecordingNotAllowed:
+            "Screen Recording is not allowed for this terminal. Allow it in System Settings, Privacy & Security, Screen & System Audio Recording, then start the terminal again."
         }
     }
 }
@@ -39,6 +42,10 @@ public struct MirroringPhone {
     }
 
     public func capture() async throws -> CGImage {
+        // Asking makes macOS show its prompt the first time.
+        guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
+            throw PhoneError.screenRecordingNotAllowed
+        }
         let id = try window().id
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let window = content.windows.first(where: { $0.windowID == id }) else {
