@@ -20,7 +20,7 @@ do {
     case "inspect":
         let saved = try arguments.dropFirst().first.map { try loadCapture(from: URL(fileURLWithPath: $0)) }
         let phone: Phone = saved.map { RecordedPhone(captures: [$0]) } ?? MirroringPhone()
-        for label in try await labels(on: phone) {
+        for label in try labels(in: try await phone.capture()) {
             print(String(format: "%.2f %.2f  %@", label.center.x, label.center.y, label.text))
         }
     case "tap":

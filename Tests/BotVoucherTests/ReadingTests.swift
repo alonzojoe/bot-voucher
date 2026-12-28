@@ -5,7 +5,7 @@ final class ReadingTests: XCTestCase {
     func testReadsTheTextOnThePhoneAndWhereItIs() async throws {
         let phone = RecordedPhone(captures: [try savedCapture("mirroring-timed-out")])
 
-        let seen = try await labels(on: phone)
+        let seen = try labels(in: try await phone.capture())
 
         XCTAssertTrue(seen.contains { $0.text == "Timed Out" })
         let connect = try XCTUnwrap(seen.first { $0.text == "Connect" })
