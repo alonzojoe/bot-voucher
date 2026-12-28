@@ -4,7 +4,7 @@ import Vision
 /// A piece of text on the phone's screen and where it is.
 public struct Label: Equatable {
     public let text: String
-    /// As fractions of the screen's width and height, from the top left.
+    /// As fractions of the capture's width and height, from the top left, the same measure a tap takes.
     public let box: CGRect
 
     public var center: CGPoint { CGPoint(x: box.midX, y: box.midY) }
