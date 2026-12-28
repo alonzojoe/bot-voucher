@@ -31,6 +31,32 @@ Build once with `swift build`, then:
 
 A run that watches for the target voucher is not built yet.
 
+## The config file
+
+A run will read what to watch for from a JSON file. The two targets are required, and the other two can be left out.
+
+```json
+{
+  "targetItem": "Wireless Earbuds",
+  "targetVoucher": "₱100 off",
+  "secondsBetweenPasses": 30,
+  "timeLimitMinutes": 120
+}
+```
+
+- `targetItem` is part of the product name of the item in the cart.
+- `targetVoucher` is the text of the voucher to wait for.
+- `secondsBetweenPasses` is the pace, 30 unless set.
+- `timeLimitMinutes` is how long a run may last, 120 unless set.
+
+## Tests
+
+`swift test` runs the tests. They read saved captures through a recorded phone, so no phone is needed.
+
+## Plans
+
+Each feature starts with a plan in [docs/specs](docs/specs). The first is [claiming a target voucher](docs/specs/0001-claim-voucher.md).
+
 ## A warning
 
 Shopee treats bots as against its terms, and an account that uses one can be limited or suspended. Use it on your own account and at your own risk.
