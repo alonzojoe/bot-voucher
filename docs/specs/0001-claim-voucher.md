@@ -34,6 +34,10 @@ The run ends at the claim. Checking out is the next plan.
 - A full config is read, defaults fill in the pace and time limit, and a config with no target item or no target voucher is refused.
 - The real phone is checked by hand: a capture, a tap, and one real run.
 
+## What is built so far
+
+The capture, inspect and tap commands, the recorded phone, reading the text on a capture, and the config file. The run is not built yet, so none of the whole run tests exist. Telling Shopee's screens apart waits for real captures of the cart and the product page.
+
 ## How it has held up
 
 On 28 December 2026, on macOS 26.6.2, with the phone not connected:
