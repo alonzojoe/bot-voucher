@@ -5,6 +5,7 @@ let usage = """
     usage: bot-voucher <command>
 
       capture [file]   save a capture of the phone, to capture.png unless a file is named
+      inspect [file]   print the text the bot reads and where, on the phone or in a saved capture
       tap <x> <y>      tap a point on the phone, as fractions from 0 to 1 from the top left
     """
 
@@ -16,6 +17,12 @@ do {
         let file = URL(fileURLWithPath: arguments.dropFirst().first ?? "capture.png")
         try save(try await MirroringPhone().capture(), to: file)
         print("Saved \(file.path)")
+    case "inspect":
+        let saved = try arguments.dropFirst().first.map { try loadCapture(from: URL(fileURLWithPath: $0)) }
+        let phone: Phone = saved.map { RecordedPhone(captures: [$0]) } ?? MirroringPhone()
+        for label in try await labels(on: phone) {
+            print(String(format: "%.2f %.2f  %@", label.center.x, label.center.y, label.text))
+        }
     case "tap":
         guard arguments.count == 3, let x = Double(arguments[1]), let y = Double(arguments[2]),
             (0...1).contains(x), (0...1).contains(y)
