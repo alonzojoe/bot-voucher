@@ -11,7 +11,7 @@ A command on the Mac does the watching through iPhone Mirroring.
 - The user names a target item that is already in the cart, and a target voucher by its text, in a config file.
 - A run makes a pass about every 30 seconds: open the target item from the cart, look for the target voucher, go back.
 - When the target voucher shows, the bot claims it, checks that Shopee shows it as claimed, alerts the user and ends the run.
-- When something is wrong, the run stops with a reason: time is up, a verification screen, the target item is gone or sold out, or the screen cannot be read.
+- When something is wrong, the run stops with a reason: time is up, a verification screen, the target item is gone or sold out, the screen cannot be read, iPhone Mirroring is not available, or a macOS permission is missing.
 
 The run ends at the claim. Checking out is the next plan.
 
@@ -36,7 +36,7 @@ The run ends at the claim. Checking out is the next plan.
 
 ## What is built so far
 
-The capture, inspect and tap commands, the recorded phone, reading the text on a capture, and the config file. The run is not built yet, so none of the whole run tests exist. Telling Shopee's screens apart waits for real captures of the cart and the product page.
+The capture, inspect and tap commands, the recorded phone, reading the text on a capture, and the config. The config is read from JSON text for now, and opening the file comes with the run. The run is not built yet, so none of the whole run tests exist. Telling Shopee's screens apart waits for real captures of the cart and the product page.
 
 ## How it has held up
 
@@ -45,6 +45,8 @@ On 28 December 2026, on macOS 26.6.2, with the phone not connected:
 - The capture command saved the iPhone Mirroring window. It came out at 318 by 701 pixels, the size of the window in points, and that was enough to read its text.
 - A tap sent to the Connect button on the Timed Out screen landed. The window moved on to its next screen. So a scripted click reaches iPhone Mirroring.
 - Inspect read every line on both screens, with Connect at 0.50, 0.68, where the button is.
+- With iPhone Mirroring closed, capture and tap both said it is not open and ended with an error.
+- The messages for a missing permission were not seen, because both permissions were already allowed.
 - Not proven yet: a tap on the mirrored phone itself, and reading Shopee's smaller text at this size. Both need the phone connected.
 - The capture includes a margin around the phone, so a point is a fraction of the window, not of the phone's own screen.
 

@@ -29,7 +29,7 @@ Taking the target voucher on the product page, confirmed by Shopee showing it as
 _Avoid_: Grab, collect, redeem
 
 **Stop**:
-The end of a run without a claim, always with a reason: time is up, a verification screen, the target item is gone or sold out, or a screen that cannot be read.
+The end of a run without a claim, always with a reason: time is up, a verification screen, the target item is gone or sold out, a screen that cannot be read, iPhone Mirroring not being available, or a missing macOS permission.
 _Avoid_: Abort, crash, exit
 
 **Verification Screen**:
