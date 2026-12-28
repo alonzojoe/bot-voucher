@@ -4,9 +4,12 @@ import ScreenCaptureKit
 public enum PhoneError: LocalizedError, Equatable {
     case mirroringNotOpen
     case screenRecordingNotAllowed
+    case accessibilityNotAllowed
 
     public var errorDescription: String? {
         switch self {
+        case .accessibilityNotAllowed:
+            "Accessibility is not allowed for this terminal. Allow it in System Settings, Privacy & Security, Accessibility, then start the terminal again."
         case .mirroringNotOpen:
             "iPhone Mirroring is not open. Open it, connect the phone, and try again."
         case .screenRecordingNotAllowed:
@@ -16,7 +19,7 @@ public enum PhoneError: LocalizedError, Equatable {
 }
 
 /// The user's iPhone, seen and tapped through the iPhone Mirroring window.
-public struct MirroringPhone {
+public struct MirroringPhone: Phone {
     public init() {}
 
     private var app: NSRunningApplication? {
@@ -57,5 +60,19 @@ public struct MirroringPhone {
         size.height = Int(filter.contentRect.height * CGFloat(filter.pointPixelScale))
         size.showsCursor = false
         return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: size)
+    }
+
+    /// Clicks with the real mouse pointer, so the window has to be in front and the pointer moves.
+    public func tap(_ point: CGPoint) async throws {
+        guard AXIsProcessTrusted() else { throw PhoneError.accessibilityNotAllowed }
+        let frame = try window().frame
+        app?.activate()
+        try await Task.sleep(for: .milliseconds(300))
+        let spot = CGPoint(x: frame.minX + point.x * frame.width, y: frame.minY + point.y * frame.height)
+        for step in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+            CGEvent(mouseEventSource: nil, mouseType: step, mouseCursorPosition: spot, mouseButton: .left)?
+                .post(tap: .cghidEventTap)
+            try await Task.sleep(for: .milliseconds(80))
+        }
     }
 }
