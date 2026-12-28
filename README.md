@@ -1,1 +1,26 @@
-## BOT Voucher
+# Bot Voucher
+
+A bot for macOS that watches one item in a Shopee cart and claims a voucher for it the moment Shopee offers one.
+
+It works through iPhone Mirroring. The bot looks at the mirrored phone on the Mac, reads the screen, and taps the way a person would. Nothing is installed on the phone.
+
+## How it works
+
+The user names a target item that is already in the cart and a target voucher by its text, such as `₱100 off`. The bot then opens the target item from the cart, looks for the target voucher, goes back, and tries again about every 30 seconds. When the voucher shows, the bot claims it and alerts the user.
+
+The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
+
+## What it will not do
+
+- Type a PIN, a password or a code. The user always does that.
+- Get past a verification screen. The bot stops and alerts the user.
+
+## Needs
+
+- A Mac on macOS 15 or later and an iPhone on iOS 18 or later, both on one Apple Account
+- iPhone Mirroring connected
+- Screen Recording and Accessibility allowed for the terminal
+
+## A warning
+
+Shopee treats bots as against its terms, and an account that uses one can be limited or suspended. Use it on your own account and at your own risk.
