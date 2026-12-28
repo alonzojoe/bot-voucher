@@ -21,6 +21,16 @@ The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
 - iPhone Mirroring connected
 - Screen Recording and Accessibility allowed for the terminal
 
+## Commands so far
+
+Build once with `swift build`, then:
+
+- `swift run bot-voucher capture [file]` saves a capture of the phone, to `capture.png` unless a file is named.
+- `swift run bot-voucher inspect [file]` prints the text the bot reads and where it is, on the phone or in a saved capture.
+- `swift run bot-voucher tap <x> <y>` taps a point on the phone. Both numbers are fractions from 0 to 1, measured from the top left. The tap uses the real mouse pointer, so the pointer moves.
+
+A run that watches for the target voucher is not built yet.
+
 ## A warning
 
 Shopee treats bots as against its terms, and an account that uses one can be limited or suspended. Use it on your own account and at your own risk.
