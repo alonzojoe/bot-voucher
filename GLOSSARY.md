@@ -16,6 +16,10 @@ _Avoid_: Promo, coupon, discount
 One trip from the cart to the target item's product page and back, looking for the target voucher.
 _Avoid_: Refresh, poll, attempt, loop
 
+**Pace**:
+The wait between one pass and the next.
+_Avoid_: Interval, delay, refresh rate
+
 **Run**:
 One session of the bot from start to end: a series of passes that ends in a claim or a stop.
 _Avoid_: Session, job
