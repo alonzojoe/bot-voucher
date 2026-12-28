@@ -55,11 +55,11 @@ public struct MirroringPhone: Phone {
             throw PhoneError.mirroringNotOpen
         }
         let filter = SCContentFilter(desktopIndependentWindow: window)
-        let size = SCStreamConfiguration()
-        size.width = Int(filter.contentRect.width * CGFloat(filter.pointPixelScale))
-        size.height = Int(filter.contentRect.height * CGFloat(filter.pointPixelScale))
-        size.showsCursor = false
-        return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: size)
+        let settings = SCStreamConfiguration()
+        settings.width = Int(filter.contentRect.width * CGFloat(filter.pointPixelScale))
+        settings.height = Int(filter.contentRect.height * CGFloat(filter.pointPixelScale))
+        settings.showsCursor = false
+        return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: settings)
     }
 
     /// Clicks with the real mouse pointer, so the window has to be in front and the pointer moves.

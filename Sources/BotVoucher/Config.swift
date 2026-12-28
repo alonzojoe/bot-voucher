@@ -25,17 +25,17 @@ public struct Config: Decodable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        targetItem = try Self.named("target item", try values.decodeIfPresent(String.self, forKey: .targetItem))
-        targetVoucher = try Self.named(
+        targetItem = try Self.required("target item", try values.decodeIfPresent(String.self, forKey: .targetItem))
+        targetVoucher = try Self.required(
             "target voucher", try values.decodeIfPresent(String.self, forKey: .targetVoucher))
         secondsBetweenPasses = try values.decodeIfPresent(Double.self, forKey: .secondsBetweenPasses) ?? 30
         timeLimitMinutes = try values.decodeIfPresent(Double.self, forKey: .timeLimitMinutes) ?? 120
-        // A pace of zero would open the item over and over without a pause.
+        // A pace of zero would open the target item over and over without a pause.
         guard secondsBetweenPasses > 0 else { throw ConfigError.notAboveZero("seconds between passes") }
         guard timeLimitMinutes > 0 else { throw ConfigError.notAboveZero("time limit") }
     }
 
-    private static func named(_ what: String, _ text: String?) throws -> String {
+    private static func required(_ what: String, _ text: String?) throws -> String {
         let text = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw ConfigError.missing(what) }
         return text
