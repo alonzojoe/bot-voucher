@@ -2,10 +2,12 @@ import Foundation
 
 public enum ConfigError: LocalizedError, Equatable {
     case missing(String)
+    case notAboveZero(String)
 
     public var errorDescription: String? {
         switch self {
         case .missing(let what): "The config has no \(what)."
+        case .notAboveZero(let what): "The \(what) in the config must be above zero."
         }
     }
 }
@@ -28,6 +30,9 @@ public struct Config: Decodable, Equatable {
             "target voucher", try values.decodeIfPresent(String.self, forKey: .targetVoucher))
         secondsBetweenPasses = try values.decodeIfPresent(Double.self, forKey: .secondsBetweenPasses) ?? 30
         timeLimitMinutes = try values.decodeIfPresent(Double.self, forKey: .timeLimitMinutes) ?? 120
+        // A pace of zero would open the item over and over without a pause.
+        guard secondsBetweenPasses > 0 else { throw ConfigError.notAboveZero("seconds between passes") }
+        guard timeLimitMinutes > 0 else { throw ConfigError.notAboveZero("time limit") }
     }
 
     private static func named(_ what: String, _ text: String?) throws -> String {
