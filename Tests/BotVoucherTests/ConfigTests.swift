@@ -21,4 +21,17 @@ final class ConfigTests: XCTestCase {
         XCTAssertEqual(config.secondsBetweenPasses, 30)
         XCTAssertEqual(config.timeLimitMinutes, 120)
     }
+
+    func testRefusesAConfigWithNoTargetItemOrTargetVoucher() {
+        let incomplete = [
+            #"{"targetVoucher": "₱100 off"}"#: ConfigError.missing("target item"),
+            #"{"targetItem": "   ", "targetVoucher": "₱100 off"}"#: .missing("target item"),
+            #"{"targetItem": "Wireless Earbuds"}"#: .missing("target voucher"),
+            #"{"targetItem": "Wireless Earbuds", "targetVoucher": ""}"#: .missing("target voucher"),
+        ]
+
+        for (json, reason) in incomplete {
+            XCTAssertThrowsError(try Config(json: json), json) { XCTAssertEqual($0 as? ConfigError, reason) }
+        }
+    }
 }
