@@ -6,7 +6,7 @@ let usage = """
 
       capture [file]   save a capture of the phone, to capture.png unless a file is named
       inspect [file]   print the text the bot reads and where, on the phone or in a saved capture
-      tap <x> <y>      tap a point on the phone, as fractions from 0 to 1 from the top left
+      tap <x> <y>      send a tap, as fractions of the mirroring window from 0 to 1 from its top left
     """
 
 let arguments = Array(CommandLine.arguments.dropFirst())

@@ -27,7 +27,7 @@ Build once with `swift build`, then:
 
 - `swift run bot-voucher capture [file]` saves a capture of the phone, to `capture.png` unless a file is named.
 - `swift run bot-voucher inspect [file]` prints the text the bot reads and where it is, on the phone or in a saved capture.
-- `swift run bot-voucher tap <x> <y>` taps a point on the phone. Both numbers are fractions from 0 to 1, measured from the top left. The tap uses the real mouse pointer, so the pointer moves.
+- `swift run bot-voucher tap <x> <y>` sends a tap. Both numbers are fractions of the mirroring window from 0 to 1, measured from its top left, so the margin around the phone counts. The tap uses the real mouse pointer, so the pointer moves. Take a capture afterwards to see whether it landed.
 
 A run that watches for the target voucher is not built yet.
 
