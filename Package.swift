@@ -7,5 +7,6 @@ let package = Package(
     targets: [
         .target(name: "BotVoucher"),
         .executableTarget(name: "bot-voucher", dependencies: ["BotVoucher"]),
+        .testTarget(name: "BotVoucherTests", dependencies: ["BotVoucher"], resources: [.copy("Captures")]),
     ]
 )
