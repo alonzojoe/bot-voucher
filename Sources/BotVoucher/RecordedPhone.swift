@@ -6,14 +6,13 @@ public final class RecordedPhone: Phone {
     public private(set) var taps: [CGPoint] = []
 
     public init(captures: [CGImage]) {
+        precondition(!captures.isEmpty, "A recorded phone needs at least one capture.")
         self.captures = captures
     }
 
     /// Hands out the captures in order, then keeps showing the last one, like a screen that stopped changing.
     public func capture() async throws -> CGImage {
-        guard let next = captures.first else { throw PhoneError.mirroringNotOpen }
-        if captures.count > 1 { captures.removeFirst() }
-        return next
+        captures.count > 1 ? captures.removeFirst() : captures[0]
     }
 
     public func tap(_ point: CGPoint) async throws {
