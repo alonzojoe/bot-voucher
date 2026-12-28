@@ -5,9 +5,12 @@ public enum PhoneError: LocalizedError, Equatable {
     case mirroringNotOpen
     case screenRecordingNotAllowed
     case accessibilityNotAllowed
+    case tapNotSent
 
     public var errorDescription: String? {
         switch self {
+        case .tapNotSent:
+            "macOS would not make the click, so nothing was tapped."
         case .accessibilityNotAllowed:
             "Accessibility is not allowed for this terminal. Allow it in System Settings, Privacy & Security, Accessibility, then start the terminal again."
         case .mirroringNotOpen:
@@ -73,8 +76,11 @@ public struct MirroringPhone: Phone {
             x: min(frame.minX + point.x * frame.width, frame.maxX - 1),
             y: min(frame.minY + point.y * frame.height, frame.maxY - 1))
         for step in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-            CGEvent(mouseEventSource: nil, mouseType: step, mouseCursorPosition: spot, mouseButton: .left)?
-                .post(tap: .cghidEventTap)
+            guard
+                let click = CGEvent(
+                    mouseEventSource: nil, mouseType: step, mouseCursorPosition: spot, mouseButton: .left)
+            else { throw PhoneError.tapNotSent }
+            click.post(tap: .cghidEventTap)
             try await Task.sleep(for: .milliseconds(80))
         }
     }

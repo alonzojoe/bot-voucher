@@ -31,7 +31,7 @@ do {
             exit(2)
         }
         try await MirroringPhone().tap(CGPoint(x: x, y: y))
-        print("Tapped \(x), \(y)")
+        print("Sent a tap to \(x), \(y). Take a capture to see whether it landed.")
     default:
         print(usage)
     }
