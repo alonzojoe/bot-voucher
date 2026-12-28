@@ -34,6 +34,16 @@ The run ends at the claim. Checking out is the next plan.
 - A full config is read, defaults fill in the pace and time limit, and a config with no target item or no target voucher is refused.
 - The real phone is checked by hand: a capture, a tap, and one real run.
 
+## How it has held up
+
+On 28 December 2026, on macOS 26.6.2, with the phone not connected:
+
+- The capture command saved the iPhone Mirroring window. It came out at 318 by 701 pixels, the size of the window in points, and that was enough to read its text.
+- A tap sent to the Connect button on the Timed Out screen landed. The window moved on to its next screen. So a scripted click reaches iPhone Mirroring.
+- Inspect read every line on both screens, with Connect at 0.50, 0.68, where the button is.
+- Not proven yet: a tap on the mirrored phone itself, and reading Shopee's smaller text at this size. Both need the phone connected.
+- The capture includes a margin around the phone, so a point is a fraction of the window, not of the phone's own screen.
+
 ## Not in this change
 
 Checkout, the price, the payment and Place Order. More than one target item or target voucher. Getting past a verification screen. Starting runs on a schedule.
