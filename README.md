@@ -21,6 +21,42 @@ The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
 - iPhone Mirroring connected
 - Screen Recording and Accessibility allowed for the terminal
 
+## Commands so far
+
+Build once with `swift build`, then:
+
+- `swift run bot-voucher capture [file]` saves a capture of the phone, to `capture.png` unless a file is named.
+- `swift run bot-voucher inspect [file]` prints the text the bot reads and where it is, on the phone or in a saved capture.
+- `swift run bot-voucher tap <x> <y>` sends a tap. Both numbers are fractions of the mirroring window from 0 to 1, measured from its top left, so the margin around the phone counts. The tap uses the real mouse pointer, so the pointer moves. Take a capture afterwards to see whether it landed.
+
+A run that watches for the target voucher is not built yet.
+
+## The config file
+
+A run will read what to watch for from a JSON file. The two targets are required, and the other two can be left out.
+
+```json
+{
+  "targetItem": "Wireless Earbuds",
+  "targetVoucher": "₱100 off",
+  "secondsBetweenPasses": 30,
+  "timeLimitMinutes": 120
+}
+```
+
+- `targetItem` is part of the product name of the item in the cart.
+- `targetVoucher` is the text of the voucher to wait for.
+- `secondsBetweenPasses` is the pace, 30 unless set.
+- `timeLimitMinutes` is how long a run may last, 120 unless set.
+
+## Tests
+
+`swift test` runs the tests. They read saved captures through a recorded phone, so no phone is needed.
+
+## Plans
+
+Each feature starts with a plan in [docs/specs](docs/specs). The first is [claiming a target voucher](docs/specs/0001-claim-voucher.md).
+
 ## A warning
 
 Shopee treats bots as against its terms, and an account that uses one can be limited or suspended. Use it on your own account and at your own risk.
