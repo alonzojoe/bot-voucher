@@ -1,4 +1,5 @@
 import AppKit
+import ScreenCaptureKit
 
 public enum PhoneError: LocalizedError, Equatable {
     case mirroringNotOpen
@@ -35,5 +36,19 @@ public struct MirroringPhone {
         guard let phone = windows.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height })
         else { throw PhoneError.mirroringNotOpen }
         return phone
+    }
+
+    public func capture() async throws -> CGImage {
+        let id = try window().id
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        guard let window = content.windows.first(where: { $0.windowID == id }) else {
+            throw PhoneError.mirroringNotOpen
+        }
+        let filter = SCContentFilter(desktopIndependentWindow: window)
+        let size = SCStreamConfiguration()
+        size.width = Int(filter.contentRect.width * CGFloat(filter.pointPixelScale))
+        size.height = Int(filter.contentRect.height * CGFloat(filter.pointPixelScale))
+        size.showsCursor = false
+        return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: size)
     }
 }
