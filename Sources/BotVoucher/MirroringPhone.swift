@@ -68,7 +68,10 @@ public struct MirroringPhone: Phone {
         let frame = try window().frame
         app?.activate()
         try await Task.sleep(for: .milliseconds(300))
-        let spot = CGPoint(x: frame.minX + point.x * frame.width, y: frame.minY + point.y * frame.height)
+        // A fraction of 1 would land one point past the window, so stay inside it.
+        let spot = CGPoint(
+            x: min(frame.minX + point.x * frame.width, frame.maxX - 1),
+            y: min(frame.minY + point.y * frame.height, frame.maxY - 1))
         for step in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
             CGEvent(mouseEventSource: nil, mouseType: step, mouseCursorPosition: spot, mouseButton: .left)?
                 .post(tap: .cghidEventTap)
