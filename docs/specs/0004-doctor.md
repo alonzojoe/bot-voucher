@@ -32,6 +32,15 @@ Through the recorded phone:
 
 The checks on iPhone Mirroring being open and on the two permissions ask macOS, so they are checked by hand.
 
+## How it has held up
+
+On 29 December 2026, on the real Mac:
+
+- With iPhone Mirroring open and stuck on iPhone Not Found, the three macOS checks passed, the connection check failed and named the screen, the size was shown, and the command ended with an error.
+- With iPhone Mirroring closed, the open check and the connection check both failed with the advice to open it, the two permission checks still ran, and no size was shown.
+- A failed permission check was not seen, because both permissions were already allowed.
+- A run with every check passing was not seen, because the phone was out of reach.
+
 ## Not in this change
 
 Fixing anything by itself. Judging the size of the capture. Checking the config file.
