@@ -5,34 +5,36 @@ final class DoctorTests: XCTestCase {
     func testAConnectionScreenFailsTheCheckAndTheAdviceNamesIt() async throws {
         let phone = RecordedPhone(captures: [try savedCapture("mirroring-timed-out")])
 
-        let found = await checks(on: phone)
+        let check = await findings(on: phone).check
 
-        let check = try XCTUnwrap(found.first { $0.name == "No connection screen is showing" })
+        XCTAssertEqual(check.name, "No connection screen is showing")
         XCTAssertFalse(check.passed)
         XCTAssertTrue(try XCTUnwrap(check.advice).contains("Timed Out"))
     }
 
-    func testACaptureThatFailsIsAFailedCheckWithTheReason() async throws {
-        let found = await checks(on: ClosedPhone())
+    func testACaptureThatFailsIsNotTakenForAConnectionScreen() async throws {
+        let found = await findings(on: ClosedPhone())
 
-        XCTAssertEqual(found.map(\.passed), [false])
-        XCTAssertEqual(found.first?.advice, PhoneError.mirroringNotOpen.errorDescription)
+        XCTAssertEqual(found.check.name, "The phone could be looked at")
+        XCTAssertFalse(found.check.passed)
+        XCTAssertTrue(try XCTUnwrap(found.check.advice).contains(PhoneError.mirroringNotOpen.localizedDescription))
+        XCTAssertNil(found.captureSize)
     }
 
-    func testShowsTheSizeOfTheCapture() async throws {
+    func testShowsTheSizeOfTheCaptureWithoutJudgingIt() async throws {
         let phone = RecordedPhone(captures: [try savedCapture("mirroring-timed-out")])
 
-        let found = await checks(on: phone)
+        let found = await findings(on: phone)
 
-        XCTAssertTrue(found.contains { $0.name == "The capture is 318 by 701 pixels" && $0.passed }, "\(found)")
+        XCTAssertEqual(found.captureSize, "318 by 701 pixels")
     }
 
     func testAnythingElsePassesTheCheck() async throws {
         let phone = RecordedPhone(captures: [drawnCapture(saying: "Shopping Cart")])
 
-        let found = await checks(on: phone)
+        let check = await findings(on: phone).check
 
-        let check = try XCTUnwrap(found.first { $0.name == "No connection screen is showing" })
+        XCTAssertEqual(check.name, "No connection screen is showing")
         XCTAssertTrue(check.passed)
         XCTAssertNil(check.advice)
     }
