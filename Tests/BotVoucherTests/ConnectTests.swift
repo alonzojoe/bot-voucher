@@ -17,6 +17,18 @@ final class ConnectTests: XCTestCase {
         XCTAssertEqual(waits.all.count, 1)
     }
 
+    func testTapsTryAgainWhenTheIPhoneWasNotFound() async throws {
+        let phone = RecordedPhone(captures: [
+            try savedCapture("mirroring-iphone-not-found"), drawnCapture(saying: "Shopping Cart"),
+        ])
+
+        try await connect(phone, time: Waits().time)
+
+        XCTAssertEqual(phone.taps.count, 1)
+        XCTAssertEqual(try XCTUnwrap(phone.taps.first).x, 0.5, accuracy: 0.05)
+        XCTAssertEqual(try XCTUnwrap(phone.taps.first).y, 0.67, accuracy: 0.05)
+    }
+
     func testLeavesAPhoneThatIsAlreadyShowingAlone() async throws {
         let phone = RecordedPhone(captures: [drawnCapture(saying: "Shopping Cart")])
         let waits = Waits()

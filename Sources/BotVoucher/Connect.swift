@@ -3,11 +3,13 @@ import Foundation
 /// A screen iPhone Mirroring shows by itself when the phone is not being mirrored.
 public enum ConnectionScreen: String, Equatable {
     case timedOut = "Timed Out"
+    case phoneNotFound = "iPhone Not Found"
 
     /// The text of the button that asks iPhone Mirroring to try again.
     var button: String? {
         switch self {
         case .timedOut: "Connect"
+        case .phoneNotFound: "Try Again"
         }
     }
 
