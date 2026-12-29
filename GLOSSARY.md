@@ -45,5 +45,5 @@ Covering part of a capture so that it can no longer be read, before the capture 
 _Avoid_: Blur, censor, mask
 
 **Connection Screen**:
-A screen iPhone Mirroring shows by itself when the phone is not being mirrored, such as Timed Out or iPhone Not Found.
+A screen iPhone Mirroring shows by itself when the phone is not being mirrored, such as Timed Out or iPhone Not Found, or the empty window it shows while it connects.
 _Avoid_: Error screen, disconnect screen

@@ -5,7 +5,7 @@ let usage = """
     usage: bot-voucher <command>
 
       capture [file]   save a capture of the phone, to capture.png unless a file is named
-      connect          get the phone back when iPhone Mirroring shows one of its own screens
+      connect          get the phone back when iPhone Mirroring shows a connection screen
       inspect [file]   print the text the bot reads and where, on the phone or in a saved capture
       redact <capture> <saved> [--words <text>]... [--area <x,y,width,height>]...
                        save a copy of a capture with the words and areas covered in black

@@ -30,7 +30,7 @@ Build once with `swift build`, then run a command with `swift run bot-voucher <c
 | `capture [file]` | Saves a capture of the phone, to `capture.png` unless a file is named. |
 | `inspect [file]` | Prints the text the bot reads and where it is, on the phone or in a saved capture. |
 | `tap <x> <y>` | Sends a tap to a point in the mirroring window. |
-| `connect` | Gets the phone back when iPhone Mirroring shows one of its own screens. |
+| `connect` | Gets the phone back when iPhone Mirroring shows a connection screen. |
 | `redact <capture> <saved> ...` | Saves a copy of a capture with words or areas covered in black. |
 
 A run that watches for the target voucher is not built yet.
@@ -47,7 +47,7 @@ iPhone Mirroring drops the phone now and then and shows a connection screen inst
 - On iPhone Not Found it taps Try Again.
 - On iPhone Camera in Use, or while the window is still empty, it waits and looks again.
 
-After three tries it gives up and says which screen it was stuck on. It only taps, so a Mac password or Touch ID prompt is left to the user.
+After three tries it gives up and says which screen it was stuck on. When it ends well it prints what the window reads. It only knows the connection screens, so check that what it prints is the phone. It only taps, so a Mac password or Touch ID prompt is left to the user.
 
 ### Redact
 
