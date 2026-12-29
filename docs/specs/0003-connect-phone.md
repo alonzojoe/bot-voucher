@@ -31,7 +31,7 @@ Through the recorded phone, with waiting handed in:
 - iPhone Camera in Use, then the phone: no tap, one wait.
 - A screen that never changes: three tries, then it gives up.
 
-The Timed Out and iPhone Not Found captures are real. No capture of the phone itself or of Camera in Use exists yet, so those two are drawn stand-ins with the same text.
+The Timed Out and iPhone Not Found captures are real. No capture of the phone itself, of Camera in Use or of the empty window exists yet, so those three are drawn stand-ins. The Camera in Use title is written from memory of the real screen and has not been matched against a capture.
 
 ## How it has held up
 
@@ -40,6 +40,12 @@ On 29 December 2026, with the real window stuck on iPhone Not Found because the 
 - Connect read the screen, tried three times with 8 seconds between tries, and gave up after 27 seconds with the reason that it was stuck on iPhone Not Found.
 - Whether each tap on Try Again landed could not be told apart from a missed tap, because the screen comes back the same either way.
 - A reconnect that succeeds has not been seen yet, so the 8 second wait is still a guess.
+
+## Known limits
+
+- Connect only knows the connection screens. Any other screen with text on it, such as one it has never seen or a password prompt, counts as no connection screen, and connect returns. So the command prints what the window reads, and a run still has to recognise the screen it needs.
+- A phone screen with no text on it at all looks like the empty window, and connect gives up on it.
+- A phone screen with a line that reads exactly like a connection screen's title would be taken for that screen.
 
 ## Not in this change
 
