@@ -19,6 +19,14 @@ final class DoctorTests: XCTestCase {
         XCTAssertEqual(found.first?.advice, PhoneError.mirroringNotOpen.errorDescription)
     }
 
+    func testShowsTheSizeOfTheCapture() async throws {
+        let phone = RecordedPhone(captures: [try savedCapture("mirroring-timed-out")])
+
+        let found = await checks(on: phone)
+
+        XCTAssertTrue(found.contains { $0.name == "The capture is 318 by 701 pixels" && $0.passed }, "\(found)")
+    }
+
     func testAnythingElsePassesTheCheck() async throws {
         let phone = RecordedPhone(captures: [drawnCapture(saying: "Shopping Cart")])
 
