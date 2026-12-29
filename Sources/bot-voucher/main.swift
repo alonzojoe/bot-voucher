@@ -5,6 +5,7 @@ let usage = """
     usage: bot-voucher <command>
 
       capture [file]   save a capture of the phone, to capture.png unless a file is named
+      connect          get the phone back when iPhone Mirroring shows a connection screen
       inspect [file]   print the text the bot reads and where, on the phone or in a saved capture
       redact <capture> <saved> [--words <text>]... [--area <x,y,width,height>]...
                        save a copy of a capture with the words and areas covered in black
@@ -19,6 +20,12 @@ do {
         let file = URL(fileURLWithPath: arguments.dropFirst().first ?? "capture.png")
         try save(try await MirroringPhone().capture(), to: file)
         print("Saved \(file.path)")
+    case "connect":
+        let phone = MirroringPhone()
+        try await connect(phone, time: .real)
+        // Connect only knows the connection screens, so say what is there instead of claiming it is the phone.
+        let reads = try labels(in: try await phone.capture()).prefix(3).map(\.text).joined(separator: ", ")
+        print("No connection screen is showing. The window reads: \(reads)")
     case "inspect":
         let saved = try arguments.dropFirst().first.map { try loadCapture(from: URL(fileURLWithPath: $0)) }
         let phone: Phone = saved.map { RecordedPhone(captures: [$0]) } ?? MirroringPhone()

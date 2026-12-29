@@ -21,16 +21,47 @@ The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
 - iPhone Mirroring connected
 - Screen Recording and Accessibility allowed for the terminal
 
-## Commands so far
+## Commands
 
-Build once with `swift build`, then:
+Build once with `swift build`, then run a command with `swift run bot-voucher <command>`.
 
-- `swift run bot-voucher capture [file]` saves a capture of the phone, to `capture.png` unless a file is named.
-- `swift run bot-voucher inspect [file]` prints the text the bot reads and where it is, on the phone or in a saved capture.
-- `swift run bot-voucher tap <x> <y>` sends a tap. Both numbers are fractions of the mirroring window from 0 to 1, measured from its top left, so the margin around the phone counts. The tap uses the real mouse pointer, so the pointer moves. Take a capture afterwards to see whether it landed.
-- `swift run bot-voucher redact <capture> <saved> --words "some text"` saves a copy of a capture with every piece of text that contains those words covered in black. Add `--area x,y,width,height` to cover an area by its place, in fractions of the capture from the top left. Both can be given more than once. It fails and saves nothing when the words are not on the capture, and it never changes the capture itself.
+| Command | What it does |
+| --- | --- |
+| `capture [file]` | Saves a capture of the phone, to `capture.png` unless a file is named. |
+| `inspect [file]` | Prints the text the bot reads and where it is, on the phone or in a saved capture. |
+| `tap <x> <y>` | Sends a tap to a point in the mirroring window. |
+| `connect` | Gets the phone back when iPhone Mirroring shows a connection screen. |
+| `redact <capture> <saved> ...` | Saves a copy of a capture with words or areas covered in black. |
 
 A run that watches for the target voucher is not built yet.
+
+### Tap
+
+Both numbers are fractions of the mirroring window from 0 to 1, measured from its top left, so the margin around the phone counts. The tap uses the real mouse pointer, so the pointer moves. Take a capture afterwards to see whether it landed.
+
+### Connect
+
+iPhone Mirroring drops the phone now and then and shows a connection screen instead. Connect reads that screen and acts on it.
+
+- On Timed Out it taps Connect.
+- On iPhone Not Found it taps Try Again.
+- On iPhone Camera in Use, or while the window is still empty, it waits and looks again.
+
+After three tries it gives up and says which screen it was stuck on. When it ends well it prints what the window reads. It only knows the connection screens, so check that what it prints is the phone. It only taps, so a Mac password or Touch ID prompt is left to the user.
+
+### Redact
+
+Captures are kept in this repo as test fixtures, so anything personal on them has to be covered first.
+
+```sh
+swift run bot-voucher redact capture.png covered.png --words "some text" --area 0.1,0.2,0.5,0.1
+```
+
+- `--words` covers every piece of text that contains those words.
+- `--area` covers an area by its place, as `x,y,width,height` in fractions of the capture from the top left.
+- Both can be given more than once.
+
+It fails and saves nothing when the words are not on the capture, and it never changes the capture itself.
 
 ## The config file
 
