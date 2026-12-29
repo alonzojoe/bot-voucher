@@ -16,12 +16,18 @@ public struct Check: Equatable {
 
 /// What doctor can tell from looking at the phone.
 public func checks(on phone: Phone) async -> [Check] {
-    let screen = try? ConnectionScreen(among: labels(in: await phone.capture()))
-    return [
-        // The bot only knows the connection screens, so this is all it can honestly say about the phone.
-        Check(
-            "No connection screen is showing", passed: screen == nil,
-            advice: "iPhone Mirroring shows \(screen?.name ?? ""). Run the connect command, or bring the phone near and lock it."
-        )
-    ]
+    // The bot only knows the connection screens, so this is all it can honestly say about the phone.
+    let name = "No connection screen is showing"
+    do {
+        let screen = ConnectionScreen(among: try labels(in: try await phone.capture()))
+        return [
+            Check(
+                name, passed: screen == nil,
+                advice: "iPhone Mirroring shows \(screen?.name ?? ""). Run the connect command, or bring the phone near and lock it."
+            )
+        ]
+    } catch {
+        // Doctor is for finding what is wrong, so a capture that fails is a finding and not a crash.
+        return [Check(name, passed: false, advice: error.localizedDescription)]
+    }
 }
