@@ -47,6 +47,22 @@ public struct MirroringPhone: Phone {
         return phone
     }
 
+    /// What a run needs from macOS before the phone can be seen or tapped, for doctor.
+    public func systemChecks() -> [Check] {
+        [
+            Check(
+                "iPhone Mirroring is open", passed: (try? window()) != nil,
+                advice: PhoneError.mirroringNotOpen.localizedDescription),
+            // Preflight only asks, so doctor does not make macOS prompt here.
+            Check(
+                "Screen Recording is allowed", passed: CGPreflightScreenCaptureAccess(),
+                advice: PhoneError.screenRecordingNotAllowed.localizedDescription),
+            Check(
+                "Accessibility is allowed", passed: AXIsProcessTrusted(),
+                advice: PhoneError.accessibilityNotAllowed.localizedDescription),
+        ]
+    }
+
     public func capture() async throws -> CGImage {
         // Asking makes macOS show its prompt the first time.
         guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else {
