@@ -8,15 +8,18 @@ public enum ConnectionScreen: Equatable, CaseIterable {
     /// The window is empty for a few seconds while iPhone Mirroring connects.
     case empty
 
-    /// The title the screen is known by, or what to call it when it has none.
-    public var title: String {
+    /// The title the screen is recognised by on a capture. The empty window has none.
+    var title: String? {
         switch self {
         case .timedOut: "Timed Out"
         case .phoneNotFound: "iPhone Not Found"
         case .cameraInUse: "iPhone Camera in Use"
-        case .empty: "an empty window"
+        case .empty: nil
         }
     }
+
+    /// What to call the screen in a message.
+    public var name: String { title ?? "an empty window" }
 
     /// The text of the button that asks iPhone Mirroring to try again.
     var button: String? {
@@ -40,12 +43,15 @@ public enum ConnectionScreen: Equatable, CaseIterable {
     }
 }
 
+/// A guess until a real reconnect has been timed.
+private let secondsBetweenTries: TimeInterval = 8
+
 public enum ConnectError: LocalizedError, Equatable {
     case notAvailable(ConnectionScreen)
 
     public var errorDescription: String? {
         switch self {
-        case .notAvailable(let screen): "iPhone Mirroring is not available. It is stuck on \(screen.title)."
+        case .notAvailable(let screen): "iPhone Mirroring is not available. It is stuck on \(screen.name)."
         }
     }
 }
@@ -54,15 +60,15 @@ public enum ConnectError: LocalizedError, Equatable {
 /// It returns once no known connection screen is showing. That is not proof the phone is showing, so the
 /// caller still has to recognise what it sees.
 public func connect(_ phone: Phone, time: Time) async throws {
-    for tries in 0...3 {
+    let tries = 3
+    for used in 0...tries {
         let seen = try labels(in: try await phone.capture())
         guard let screen = ConnectionScreen(among: seen) else { return }
-        guard tries < 3 else { throw ConnectError.notAvailable(screen) }
+        guard used < tries else { throw ConnectError.notAvailable(screen) }
         // Tap the button where its text was read, since its place differs from screen to screen.
         if let button = seen.first(where: { $0.text == screen.button }) {
             try await phone.tap(button.center)
         }
-        // A guess until a real reconnect has been timed.
-        try await time.wait(8)
+        try await time.wait(secondsBetweenTries)
     }
 }
