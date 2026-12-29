@@ -13,8 +13,9 @@ public enum RedactError: LocalizedError, Equatable {
     }
 }
 
-/// A copy of the capture with every piece of text that contains the words covered in black.
-public func redact(_ capture: CGImage, words: [String]) throws -> CGImage {
+/// A copy of the capture with every piece of text that contains the words, and every area, covered in black.
+/// An area is in fractions of the capture from the top left, the same measure a tap takes.
+public func redact(_ capture: CGImage, words: [String] = [], areas: [CGRect] = []) throws -> CGImage {
     let seen = try labels(in: capture)
     // A capture that still shows what the user meant to cover must not pass for a covered one.
     if let missing = words.first(where: { wanted in !seen.contains { $0.text.localizedCaseInsensitiveContains(wanted) } }) {
@@ -22,7 +23,7 @@ public func redact(_ capture: CGImage, words: [String]) throws -> CGImage {
     }
     let found = seen.filter { label in words.contains { label.text.localizedCaseInsensitiveContains($0) } }
     // The box around recognised text is tight, so cover a little more than it.
-    return try cover(found.map { $0.box.insetBy(dx: -0.01, dy: -0.005) }, in: capture)
+    return try cover(found.map { $0.box.insetBy(dx: -0.01, dy: -0.005) } + areas, in: capture)
 }
 
 private func cover(_ areas: [CGRect], in capture: CGImage) throws -> CGImage {
