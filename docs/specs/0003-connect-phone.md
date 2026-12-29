@@ -33,6 +33,14 @@ Through the recorded phone, with waiting handed in:
 
 The Timed Out and iPhone Not Found captures are real. No capture of the phone itself or of Camera in Use exists yet, so those two are drawn stand-ins with the same text.
 
+## How it has held up
+
+On 29 December 2026, with the real window stuck on iPhone Not Found because the phone was out of reach:
+
+- Connect read the screen, tried three times with 8 seconds between tries, and gave up after 27 seconds with the reason that it was stuck on iPhone Not Found.
+- Whether each tap on Try Again landed could not be told apart from a missed tap, because the screen comes back the same either way.
+- A reconnect that succeeds has not been seen yet, so the 8 second wait is still a guess.
+
 ## Not in this change
 
 Reconnecting inside a run, which comes with the run. Opening iPhone Mirroring when it is closed. Unlocking the phone.
