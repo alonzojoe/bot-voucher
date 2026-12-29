@@ -26,6 +26,16 @@ A redact command covers parts of a capture and saves the result to a new file.
 - An area is covered, and text outside it can still be read.
 - Words that are not found fail.
 
+## How it has held up
+
+On 29 December 2026, on a capture of the iPhone Not Found screen, which shows the phone's name:
+
+- Naming a word from the line with the name covered that whole line, and inspect could no longer read it.
+- The cover also clipped the top of the next line, because the lines sit close together. That line then read as nonsense. Covering too much is the safe side, so it stays.
+- Words that are not on the capture failed with an error, and no file was saved.
+- Saving over the capture itself was refused.
+- An area around the Try Again button covered the button and left the lines above it readable.
+
 ## Not in this change
 
 Finding personal details by itself. Blurring. Covering several files in one go.
