@@ -4,6 +4,7 @@ import Foundation
 public enum ConnectionScreen: Equatable, CaseIterable {
     case timedOut
     case phoneNotFound
+    case cameraInUse
     /// The window is empty for a few seconds while iPhone Mirroring connects.
     case empty
 
@@ -12,6 +13,7 @@ public enum ConnectionScreen: Equatable, CaseIterable {
         switch self {
         case .timedOut: "Timed Out"
         case .phoneNotFound: "iPhone Not Found"
+        case .cameraInUse: "iPhone Camera in Use"
         case .empty: "an empty window"
         }
     }
@@ -21,7 +23,8 @@ public enum ConnectionScreen: Equatable, CaseIterable {
         switch self {
         case .timedOut: "Connect"
         case .phoneNotFound: "Try Again"
-        case .empty: nil
+        // iPhone Mirroring connects by itself once the camera is free.
+        case .cameraInUse, .empty: nil
         }
     }
 

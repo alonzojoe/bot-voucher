@@ -53,6 +53,19 @@ final class ConnectTests: XCTestCase {
         XCTAssertEqual(waits.all.count, 1)
     }
 
+    func testWaitsWithoutTappingWhileTheIPhoneCameraIsInUse() async throws {
+        // No real capture of this screen exists yet, so its title is drawn.
+        let phone = RecordedPhone(captures: [
+            drawnCapture(saying: "iPhone Camera in Use"), drawnCapture(saying: "Shopping Cart"),
+        ])
+        let waits = Waits()
+
+        try await connect(phone, time: waits.time)
+
+        XCTAssertEqual(phone.taps, [])
+        XCTAssertEqual(waits.all.count, 1)
+    }
+
     func testLeavesAPhoneThatIsAlreadyShowingAlone() async throws {
         let phone = RecordedPhone(captures: [drawnCapture(saying: "Shopping Cart")])
         let waits = Waits()
