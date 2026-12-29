@@ -41,6 +41,13 @@ On 29 December 2026, on the real Mac:
 - A failed permission check was not seen, because both permissions were already allowed.
 - A run with every check passing was not seen, because the phone was out of reach.
 
+## What the review changed
+
+- The size was printed with an ok in front, which judged it. It is now a plain line.
+- A capture that failed was reported as a failed connection check, as if a connection screen were showing. It now has its own name, the phone could be looked at, and says that nothing was captured.
+- A minimised window, or one on another desktop, also counts as not open. The advice now says so.
+- When Screen Recording is not allowed, taking the capture can make macOS prompt. That path has still not been seen.
+
 ## Not in this change
 
 Fixing anything by itself. Judging the size of the capture. Checking the config file.

@@ -46,10 +46,10 @@ ok    Screen Recording is allowed
 ok    Accessibility is allowed
 FAIL  No connection screen is showing
       iPhone Mirroring shows iPhone Not Found. Run the connect command, or bring the phone near and lock it.
-ok    The capture is 318 by 701 pixels
+      The capture is 318 by 701 pixels.
 ```
 
-Every check runs even when one fails, and the command ends with an error if any did. The last check can only say that no connection screen is in the way. It cannot prove the phone itself is showing.
+Every check runs even when one fails, and the command ends with an error if any did. The last check can only say that no connection screen is in the way. It cannot prove the phone itself is showing. When nothing could be captured, that check says so instead, and no size is shown. The size is only shown, never judged.
 
 ### Tap
 
