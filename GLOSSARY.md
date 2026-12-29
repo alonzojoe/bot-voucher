@@ -39,3 +39,7 @@ _Avoid_: Captcha, as the name for all of them
 **Capture**:
 A saved picture of the phone's screen as the bot sees it.
 _Avoid_: Screenshot, frame
+
+**Redact**:
+Covering part of a capture so that it can no longer be read, before the capture is kept.
+_Avoid_: Blur, censor, mask

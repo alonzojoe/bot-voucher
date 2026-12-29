@@ -6,6 +6,8 @@ let usage = """
 
       capture [file]   save a capture of the phone, to capture.png unless a file is named
       inspect [file]   print the text the bot reads and where, on the phone or in a saved capture
+      redact <capture> <saved> [--words <text>]... [--area <x,y,width,height>]...
+                       save a copy of a capture with the words and areas covered in black
       tap <x> <y>      send a tap, as fractions of the mirroring window from 0 to 1 from its top left
     """
 
@@ -23,6 +25,34 @@ do {
         for label in try labels(in: try await phone.capture()) {
             print(String(format: "%.2f %.2f  %@", label.center.x, label.center.y, label.text))
         }
+    case "redact":
+        guard arguments.count >= 5, (arguments.count - 3) % 2 == 0 else {
+            print(usage)
+            exit(2)
+        }
+        let capture = URL(fileURLWithPath: arguments[1])
+        let saved = URL(fileURLWithPath: arguments[2])
+        guard capture.standardizedFileURL != saved.standardizedFileURL else {
+            FileHandle.standardError.write(Data("Save to a new file, so the capture itself is left as it was.\n".utf8))
+            exit(2)
+        }
+        var words: [String] = []
+        var areas: [CGRect] = []
+        for at in stride(from: 3, to: arguments.count, by: 2) {
+            let value = arguments[at + 1]
+            let numbers = value.split(separator: ",").compactMap { Double($0) }
+            switch arguments[at] {
+            case "--words":
+                words.append(value)
+            case "--area" where numbers.count == 4:
+                areas.append(CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3]))
+            default:
+                print(usage)
+                exit(2)
+            }
+        }
+        try save(try redact(try loadCapture(from: capture), words: words, areas: areas), to: saved)
+        print("Saved \(saved.path)")
     case "tap":
         guard arguments.count == 3, let x = Double(arguments[1]), let y = Double(arguments[2]),
             (0...1).contains(x), (0...1).contains(y)

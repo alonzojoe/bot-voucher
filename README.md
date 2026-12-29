@@ -28,6 +28,7 @@ Build once with `swift build`, then:
 - `swift run bot-voucher capture [file]` saves a capture of the phone, to `capture.png` unless a file is named.
 - `swift run bot-voucher inspect [file]` prints the text the bot reads and where it is, on the phone or in a saved capture.
 - `swift run bot-voucher tap <x> <y>` sends a tap. Both numbers are fractions of the mirroring window from 0 to 1, measured from its top left, so the margin around the phone counts. The tap uses the real mouse pointer, so the pointer moves. Take a capture afterwards to see whether it landed.
+- `swift run bot-voucher redact <capture> <saved> --words "some text"` saves a copy of a capture with every piece of text that contains those words covered in black. Add `--area x,y,width,height` to cover an area by its place, in fractions of the capture from the top left. Both can be given more than once. It fails and saves nothing when the words are not on the capture, and it never changes the capture itself.
 
 A run that watches for the target voucher is not built yet.
 
