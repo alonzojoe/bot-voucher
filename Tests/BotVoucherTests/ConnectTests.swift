@@ -29,6 +29,20 @@ final class ConnectTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(phone.taps.first).y, 0.67, accuracy: 0.05)
     }
 
+    func testGivesUpAfterThreeTriesOnAScreenThatNeverChanges() async throws {
+        let phone = RecordedPhone(captures: [try savedCapture("mirroring-timed-out")])
+        let waits = Waits()
+
+        do {
+            try await connect(phone, time: waits.time)
+            XCTFail("connect should have given up")
+        } catch {
+            XCTAssertEqual(error as? ConnectError, .notAvailable(.timedOut))
+        }
+        XCTAssertEqual(phone.taps.count, 3)
+        XCTAssertEqual(waits.all.count, 3)
+    }
+
     func testLeavesAPhoneThatIsAlreadyShowingAlone() async throws {
         let phone = RecordedPhone(captures: [drawnCapture(saying: "Shopping Cart")])
         let waits = Waits()
