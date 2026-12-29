@@ -14,7 +14,7 @@ public enum PhoneError: LocalizedError, Equatable {
         case .accessibilityNotAllowed:
             "Accessibility is not allowed for this terminal. Allow it in System Settings, Privacy & Security, Accessibility, then start the terminal again."
         case .mirroringNotOpen:
-            "iPhone Mirroring is not open. Open it, connect the phone, and try again."
+            "iPhone Mirroring is not open, or its window is minimised or on another desktop. Bring its window up, connect the phone, and try again."
         case .screenRecordingNotAllowed:
             "Screen Recording is not allowed for this terminal. Allow it in System Settings, Privacy & Security, Screen & System Audio Recording, then start the terminal again."
         }
@@ -45,6 +45,22 @@ public struct MirroringPhone: Phone {
         guard let phone = windows.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height })
         else { throw PhoneError.mirroringNotOpen }
         return phone
+    }
+
+    /// What a run needs from macOS before the phone can be seen or tapped, for doctor.
+    public func systemChecks() -> [Check] {
+        [
+            Check(
+                "iPhone Mirroring is open", passed: (try? window()) != nil,
+                advice: PhoneError.mirroringNotOpen.localizedDescription),
+            // Preflight only asks, so doctor does not make macOS prompt here.
+            Check(
+                "Screen Recording is allowed", passed: CGPreflightScreenCaptureAccess(),
+                advice: PhoneError.screenRecordingNotAllowed.localizedDescription),
+            Check(
+                "Accessibility is allowed", passed: AXIsProcessTrusted(),
+                advice: PhoneError.accessibilityNotAllowed.localizedDescription),
+        ]
     }
 
     public func capture() async throws -> CGImage {

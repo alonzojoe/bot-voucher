@@ -47,3 +47,7 @@ _Avoid_: Blur, censor, mask
 **Connection Screen**:
 A screen iPhone Mirroring shows by itself when the phone is not being mirrored, such as Timed Out or iPhone Not Found, or the empty window it shows while it connects.
 _Avoid_: Error screen, disconnect screen
+
+**Check**:
+One thing doctor looks at before a run. It passes, or it fails with advice on what to do.
+_Avoid_: Test, diagnostic

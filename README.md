@@ -27,6 +27,7 @@ Build once with `swift build`, then run a command with `swift run bot-voucher <c
 
 | Command | What it does |
 | --- | --- |
+| `doctor` | Checks everything a run needs, and says how to fix what is wrong. |
 | `capture [file]` | Saves a capture of the phone, to `capture.png` unless a file is named. |
 | `inspect [file]` | Prints the text the bot reads and where it is, on the phone or in a saved capture. |
 | `tap <x> <y>` | Sends a tap to a point in the mirroring window. |
@@ -34,6 +35,21 @@ Build once with `swift build`, then run a command with `swift run bot-voucher <c
 | `redact <capture> <saved> ...` | Saves a copy of a capture with words or areas covered in black. |
 
 A run that watches for the target voucher is not built yet.
+
+### Doctor
+
+Run this first when something does not work. It checks that iPhone Mirroring is open, that Screen Recording and Accessibility are allowed, and that no connection screen is showing. It also shows the size of the capture.
+
+```
+ok    iPhone Mirroring is open
+ok    Screen Recording is allowed
+ok    Accessibility is allowed
+FAIL  No connection screen is showing
+      iPhone Mirroring shows iPhone Not Found. Run the connect command, or bring the phone near and lock it.
+      The capture is 318 by 701 pixels.
+```
+
+Every check runs even when one fails, and the command ends with an error if any did. The last check can only say that no connection screen is in the way. It cannot prove the phone itself is showing. When nothing could be captured, that check says so instead, and no size is shown. The size is only shown, never judged.
 
 ### Tap
 
