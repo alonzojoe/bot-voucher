@@ -3,19 +3,24 @@ import Foundation
 
 public enum RedactError: LocalizedError, Equatable {
     case couldNotDraw
+    case wordsNotFound(String)
 
     public var errorDescription: String? {
         switch self {
         case .couldNotDraw: "Could not draw the covered capture."
+        case .wordsNotFound(let words): "Could not find \"\(words)\" on the capture, so nothing was covered."
         }
     }
 }
 
 /// A copy of the capture with every piece of text that contains the words covered in black.
 public func redact(_ capture: CGImage, words: [String]) throws -> CGImage {
-    let found = try labels(in: capture).filter { label in
-        words.contains { label.text.localizedCaseInsensitiveContains($0) }
+    let seen = try labels(in: capture)
+    // A capture that still shows what the user meant to cover must not pass for a covered one.
+    if let missing = words.first(where: { wanted in !seen.contains { $0.text.localizedCaseInsensitiveContains(wanted) } }) {
+        throw RedactError.wordsNotFound(missing)
     }
+    let found = seen.filter { label in words.contains { label.text.localizedCaseInsensitiveContains($0) } }
     // The box around recognised text is tight, so cover a little more than it.
     return try cover(found.map { $0.box.insetBy(dx: -0.01, dy: -0.005) }, in: capture)
 }

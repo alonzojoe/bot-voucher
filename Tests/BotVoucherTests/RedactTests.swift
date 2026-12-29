@@ -11,4 +11,12 @@ final class RedactTests: XCTestCase {
         XCTAssertFalse(texts.contains { $0.contains("timed out") }, "\(texts)")
         XCTAssertTrue(texts.contains("connect"), "\(texts)")
     }
+
+    func testFailsWhenNamedWordsAreNotOnTheCapture() throws {
+        let capture = try savedCapture("mirroring-timed-out")
+
+        XCTAssertThrowsError(try redact(capture, words: ["timed out", "Wireless Earbuds"])) {
+            XCTAssertEqual($0 as? RedactError, .wordsNotFound("Wireless Earbuds"))
+        }
+    }
 }
