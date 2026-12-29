@@ -1,22 +1,39 @@
 import Foundation
 
 /// A screen iPhone Mirroring shows by itself when the phone is not being mirrored.
-public enum ConnectionScreen: String, Equatable {
-    case timedOut = "Timed Out"
-    case phoneNotFound = "iPhone Not Found"
+public enum ConnectionScreen: Equatable, CaseIterable {
+    case timedOut
+    case phoneNotFound
+    /// The window is empty for a few seconds while iPhone Mirroring connects.
+    case empty
+
+    /// The title the screen is known by, or what to call it when it has none.
+    public var title: String {
+        switch self {
+        case .timedOut: "Timed Out"
+        case .phoneNotFound: "iPhone Not Found"
+        case .empty: "an empty window"
+        }
+    }
 
     /// The text of the button that asks iPhone Mirroring to try again.
     var button: String? {
         switch self {
         case .timedOut: "Connect"
         case .phoneNotFound: "Try Again"
+        case .empty: nil
         }
     }
 
     // shortcut: only the connection screens seen so far are known, add a title here when a new one shows up
     init?(among labels: [Label]) {
-        guard let screen = labels.lazy.compactMap({ ConnectionScreen(rawValue: $0.text) }).first else { return nil }
-        self = screen
+        if labels.isEmpty {
+            self = .empty
+        } else if let screen = Self.allCases.first(where: { screen in labels.contains { $0.text == screen.title } }) {
+            self = screen
+        } else {
+            return nil
+        }
     }
 }
 
@@ -25,7 +42,7 @@ public enum ConnectError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .notAvailable(let screen): "iPhone Mirroring is not available. It is stuck on \(screen.rawValue)."
+        case .notAvailable(let screen): "iPhone Mirroring is not available. It is stuck on \(screen.title)."
         }
     }
 }

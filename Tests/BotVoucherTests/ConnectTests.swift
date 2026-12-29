@@ -43,6 +43,16 @@ final class ConnectTests: XCTestCase {
         XCTAssertEqual(waits.all.count, 3)
     }
 
+    func testWaitsAndLooksAgainWhileTheWindowIsStillEmpty() async throws {
+        let phone = RecordedPhone(captures: [drawnCapture(saying: ""), drawnCapture(saying: "Shopping Cart")])
+        let waits = Waits()
+
+        try await connect(phone, time: waits.time)
+
+        XCTAssertEqual(phone.taps, [])
+        XCTAssertEqual(waits.all.count, 1)
+    }
+
     func testLeavesAPhoneThatIsAlreadyShowingAlone() async throws {
         let phone = RecordedPhone(captures: [drawnCapture(saying: "Shopping Cart")])
         let waits = Waits()
