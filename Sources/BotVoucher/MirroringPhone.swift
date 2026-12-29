@@ -14,7 +14,7 @@ public enum PhoneError: LocalizedError, Equatable {
         case .accessibilityNotAllowed:
             "Accessibility is not allowed for this terminal. Allow it in System Settings, Privacy & Security, Accessibility, then start the terminal again."
         case .mirroringNotOpen:
-            "iPhone Mirroring is not open. Open it, connect the phone, and try again."
+            "iPhone Mirroring is not open, or its window is minimised or on another desktop. Bring its window up, connect the phone, and try again."
         case .screenRecordingNotAllowed:
             "Screen Recording is not allowed for this terminal. Allow it in System Settings, Privacy & Security, Screen & System Audio Recording, then start the terminal again."
         }
