@@ -6,6 +6,7 @@ let usage = """
 
       capture [file]   save a capture of the phone, to capture.png unless a file is named
       connect          get the phone back when iPhone Mirroring shows a connection screen
+      doctor           check everything a run needs, and say how to fix what is wrong
       inspect [file]   print the text the bot reads and where, on the phone or in a saved capture
       redact <capture> <saved> [--words <text>]... [--area <x,y,width,height>]...
                        save a copy of a capture with the words and areas covered in black
@@ -26,6 +27,14 @@ do {
         // Connect only knows the connection screens, so say what is there instead of claiming it is the phone.
         let reads = try labels(in: try await phone.capture()).prefix(3).map(\.text).joined(separator: ", ")
         print("No connection screen is showing. The window reads: \(reads)")
+    case "doctor":
+        let phone = MirroringPhone()
+        let found = phone.systemChecks() + (await checks(on: phone))
+        for check in found {
+            print("\(check.passed ? "ok  " : "FAIL")  \(check.name)")
+            if let advice = check.advice { print("      \(advice)") }
+        }
+        if found.contains(where: { !$0.passed }) { exit(1) }
     case "inspect":
         let saved = try arguments.dropFirst().first.map { try loadCapture(from: URL(fileURLWithPath: $0)) }
         let phone: Phone = saved.map { RecordedPhone(captures: [$0]) } ?? MirroringPhone()
