@@ -50,8 +50,9 @@ public enum ConnectError: LocalizedError, Equatable {
     }
 }
 
-/// Gets the phone back when iPhone Mirroring shows a connection screen. Returns once the phone is showing,
-/// and gives up after three tries.
+/// Gets the phone back when iPhone Mirroring shows a connection screen, and gives up after three tries.
+/// It returns once no known connection screen is showing. That is not proof the phone is showing, so the
+/// caller still has to recognise what it sees.
 public func connect(_ phone: Phone, time: Time) async throws {
     for tries in 0...3 {
         let seen = try labels(in: try await phone.capture())

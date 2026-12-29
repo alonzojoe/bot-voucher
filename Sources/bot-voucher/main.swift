@@ -21,8 +21,11 @@ do {
         try save(try await MirroringPhone().capture(), to: file)
         print("Saved \(file.path)")
     case "connect":
-        try await connect(MirroringPhone(), time: .real)
-        print("iPhone Mirroring is showing the phone.")
+        let phone = MirroringPhone()
+        try await connect(phone, time: .real)
+        // Connect only knows the connection screens, so say what is there instead of claiming it is the phone.
+        let reads = try labels(in: try await phone.capture()).prefix(3).map(\.text).joined(separator: ", ")
+        print("No connection screen is showing. The window reads: \(reads)")
     case "inspect":
         let saved = try arguments.dropFirst().first.map { try loadCapture(from: URL(fileURLWithPath: $0)) }
         let phone: Phone = saved.map { RecordedPhone(captures: [$0]) } ?? MirroringPhone()
