@@ -26,4 +26,12 @@ final class ProductPageTests: XCTestCase {
 
         XCTAssertEqual(page.timeLeft, "1 Hour")
     }
+
+    func testAPageWhosePriceIsNotMarkedAfterVoucherHasNoAfterVoucherPrice() throws {
+        let page = ProductPage(among: try labels(in: drawnCapture(saying: "P83,490")))
+
+        XCTAssertNil(page.afterVoucherPrice)
+        XCTAssertNil(page.specialVoucherSaving)
+        XCTAssertNil(page.timeLeft)
+    }
 }
