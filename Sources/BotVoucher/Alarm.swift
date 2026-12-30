@@ -23,8 +23,9 @@ public func macAlarm(sound file: URL?) throws -> Alarm {
     sound.loops = true
     return { match in
         notify(match.summary)
-        sound.play()
-        print("\(match.summary)\nPress Return to stop the alarm.")
+        // A silent alarm must not pass for a ringing one.
+        let ringing = sound.play()
+        print("\(match.summary)\n\(ringing ? "" : "The alarm sound could not be played. ")Press Return to stop the alarm.")
         // Reading the keyboard blocks, so it is kept off the thread the rest of the bot runs on.
         _ = await Task.detached { readLine() }.value
         sound.stop()
