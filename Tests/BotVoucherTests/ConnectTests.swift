@@ -78,9 +78,8 @@ final class ConnectTests: XCTestCase {
     }
 
     func testWaitsWithoutTappingWhileTheIPhoneCameraIsInUse() async throws {
-        // No real capture of this screen exists yet, so its title is drawn.
         let phone = RecordedPhone(captures: [
-            drawnCapture(saying: "iPhone Camera in Use"), drawnCapture(saying: "Shopping Cart"),
+            try savedCapture("mirroring-iphone-camera-in-use"), drawnCapture(saying: "Shopping Cart"),
         ])
         let waits = Waits()
 
