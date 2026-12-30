@@ -66,6 +66,14 @@ final class ConfigTests: XCTestCase {
         }
     }
 
+    func testRefusesARangeWhoseLowestIsAboveItsHighest() {
+        let json = #"{"watchList": [{"item": "Wireless Earbuds", "afterVoucherPrice": {"lowest": 900, "highest": 700}}]}"#
+
+        XCTAssertThrowsError(try Config(json: json)) {
+            XCTAssertEqual($0 as? ConfigError, .lowestAboveHighest(lowest: 900, highest: 700))
+        }
+    }
+
     func testRefusesAPaceOrTimeLimitOfZeroOrLess() {
         let impatient = [
             "{\(watchList), \"secondsBetweenPasses\": 0}": ConfigError.notAboveZero("seconds between passes"),

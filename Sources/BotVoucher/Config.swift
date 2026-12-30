@@ -4,12 +4,15 @@ public enum ConfigError: LocalizedError, Equatable {
     case missing(String)
     case notAboveZero(String)
     case emptyRange
+    case lowestAboveHighest(lowest: Int, highest: Int)
 
     public var errorDescription: String? {
         switch self {
         case .missing(let what): "The config has no \(what)."
         case .notAboveZero(let what): "The \(what) in the config must be above zero."
         case .emptyRange: "A range in the config has no lowest and no highest amount. Give at least one."
+        case .lowestAboveHighest(let lowest, let highest):
+            "A range in the config has its lowest amount, \(lowest), above its highest, \(highest)."
         }
     }
 }
@@ -25,6 +28,10 @@ public struct PesoRange: Decodable, Equatable {
         highest = try values.decodeIfPresent(Int.self, forKey: .highest)
         // A range with no ends would hold for any amount, which is never what a typing slip meant.
         guard lowest != nil || highest != nil else { throw ConfigError.emptyRange }
+        // Nothing could ever be inside such a range, so the bot would watch in silence for ever.
+        if let lowest, let highest, lowest > highest {
+            throw ConfigError.lowestAboveHighest(lowest: lowest, highest: highest)
+        }
     }
 
     private enum CodingKeys: String, CodingKey {
