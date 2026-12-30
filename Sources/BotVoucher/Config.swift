@@ -12,10 +12,28 @@ public enum ConfigError: LocalizedError, Equatable {
     }
 }
 
+/// A lowest and a highest amount of pesos.
+public struct PesoRange: Decodable, Equatable {
+    public let lowest: Int?
+    public let highest: Int?
+
+    public init(lowest: Int?, highest: Int?) {
+        self.lowest = lowest
+        self.highest = highest
+    }
+}
+
+/// One product in the watch list, and the ranges that make it a match.
+public struct TargetItem: Decodable, Equatable {
+    /// Part of the product's name, as the cart and the product page show it.
+    public let item: String
+    public let afterVoucherPrice: PesoRange
+    public let specialVoucherSaving: PesoRange?
+}
+
 /// What a run watches for, and how patiently.
 public struct Config: Decodable, Equatable {
-    public let targetItem: String
-    public let targetVoucher: String
+    public let watchList: [TargetItem]
     public let secondsBetweenPasses: Double
     public let timeLimitMinutes: Double
 
@@ -25,23 +43,15 @@ public struct Config: Decodable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        targetItem = try Self.required("target item", try values.decodeIfPresent(String.self, forKey: .targetItem))
-        targetVoucher = try Self.required(
-            "target voucher", try values.decodeIfPresent(String.self, forKey: .targetVoucher))
+        watchList = try values.decode([TargetItem].self, forKey: .watchList)
         secondsBetweenPasses = try values.decodeIfPresent(Double.self, forKey: .secondsBetweenPasses) ?? 30
         timeLimitMinutes = try values.decodeIfPresent(Double.self, forKey: .timeLimitMinutes) ?? 120
-        // A pace of zero would open the target item over and over without a pause.
+        // A pace of zero would open product pages over and over without a pause.
         guard secondsBetweenPasses > 0 else { throw ConfigError.notAboveZero("seconds between passes") }
         guard timeLimitMinutes > 0 else { throw ConfigError.notAboveZero("time limit") }
     }
 
-    private static func required(_ what: String, _ text: String?) throws -> String {
-        let text = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { throw ConfigError.missing(what) }
-        return text
-    }
-
     private enum CodingKeys: String, CodingKey {
-        case targetItem, targetVoucher, secondsBetweenPasses, timeLimitMinutes
+        case watchList, secondsBetweenPasses, timeLimitMinutes
     }
 }
