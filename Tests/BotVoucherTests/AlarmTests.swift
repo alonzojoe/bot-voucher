@@ -9,4 +9,8 @@ final class AlarmTests: XCTestCase {
         XCTAssertEqual(whole.summary, "iPhone 17 Pro Max is ₱81,821 after voucher, saving ₱1,669, ends in 1 Hour.")
         XCTAssertEqual(bare.summary, "Wireless Earbuds is ₱900 after voucher.")
     }
+
+    func testTheBotsOwnAlarmIsReadyToRingWithoutASoundFile() {
+        XCTAssertNoThrow(try macAlarm(sound: nil))
+    }
 }
