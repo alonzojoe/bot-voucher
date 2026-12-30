@@ -79,6 +79,8 @@ public struct Config: Decodable, Equatable {
     public let watchList: [TargetItem]
     public let secondsBetweenPasses: Double
     public let timeLimitMinutes: Double
+    /// A sound file to ring instead of the bot's own alarm.
+    public let alarmSound: String?
 
     public init(json: String) throws {
         self = try JSONDecoder().decode(Config.self, from: Data(json.utf8))
@@ -94,12 +96,13 @@ public struct Config: Decodable, Equatable {
         guard !watchList.isEmpty else { throw ConfigError.missing("watch list") }
         secondsBetweenPasses = try values.decodeIfPresent(Double.self, forKey: .secondsBetweenPasses) ?? 60
         timeLimitMinutes = try values.decodeIfPresent(Double.self, forKey: .timeLimitMinutes) ?? 120
+        alarmSound = try values.decodeIfPresent(String.self, forKey: .alarmSound)
         // A pace of zero would open product pages over and over without a pause.
         guard secondsBetweenPasses > 0 else { throw ConfigError.notAboveZero("seconds between passes") }
         guard timeLimitMinutes > 0 else { throw ConfigError.notAboveZero("time limit") }
     }
 
     private enum CodingKeys: String, CodingKey {
-        case watchList, secondsBetweenPasses, timeLimitMinutes
+        case watchList, secondsBetweenPasses, timeLimitMinutes, alarmSound
     }
 }

@@ -94,6 +94,14 @@ final class ConfigTests: XCTestCase {
         XCTAssertEqual(try Config(file: file).watchList.map(\.item), ["Wireless Earbuds"])
     }
 
+    func testReadsTheAlarmSoundWhenTheConfigNamesOne() throws {
+        let named = try Config(json: "{\(watchList), \"alarmSound\": \"/Users/me/Music/siren.mp3\"}")
+        let unnamed = try Config(json: "{\(watchList)}")
+
+        XCTAssertEqual(named.alarmSound, "/Users/me/Music/siren.mp3")
+        XCTAssertNil(unnamed.alarmSound)
+    }
+
     func testRefusesAPaceOrTimeLimitOfZeroOrLess() {
         let impatient = [
             "{\(watchList), \"secondsBetweenPasses\": 0}": ConfigError.notAboveZero("seconds between passes"),
