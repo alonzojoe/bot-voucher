@@ -5,6 +5,7 @@ public enum ConfigError: LocalizedError, Equatable {
     case notAboveZero(String)
     case emptyRange
     case lowestAboveHighest(lowest: Int, highest: Int)
+    case shopVoucherNotReadable
 
     public var errorDescription: String? {
         switch self {
@@ -13,6 +14,8 @@ public enum ConfigError: LocalizedError, Equatable {
         case .emptyRange: "A range in the config has no lowest and no highest amount. Give at least one."
         case .lowestAboveHighest(let lowest, let highest):
             "A range in the config has its lowest amount, \(lowest), above its highest, \(highest)."
+        case .shopVoucherNotReadable:
+            "The bot cannot read shop vouchers yet, so it cannot watch for a shop voucher saving. Take that range out of the config."
         }
     }
 }
@@ -62,10 +65,12 @@ public struct TargetItem: Decodable, Equatable {
         }
         afterVoucherPrice = price
         specialVoucherSaving = try values.decodeIfPresent(PesoRange.self, forKey: .specialVoucherSaving)
+        // shortcut: no real capture of a shop voucher exists yet, read it and drop this once one does
+        guard !values.contains(.shopVoucherSaving) else { throw ConfigError.shopVoucherNotReadable }
     }
 
     private enum CodingKeys: String, CodingKey {
-        case item, afterVoucherPrice, specialVoucherSaving
+        case item, afterVoucherPrice, specialVoucherSaving, shopVoucherSaving
     }
 }
 

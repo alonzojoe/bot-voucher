@@ -74,6 +74,18 @@ final class ConfigTests: XCTestCase {
         }
     }
 
+    func testRefusesAShopVoucherRangeWhileShopVouchersCannotBeRead() {
+        let json = #"""
+            {"watchList": [{"item": "Wireless Earbuds", "afterVoucherPrice": {"highest": 900},
+                            "shopVoucherSaving": {"lowest": 50}}]}
+            """#
+
+        // Reading it silently as not set would have the user believe the bot is watching for it.
+        XCTAssertThrowsError(try Config(json: json)) {
+            XCTAssertEqual($0 as? ConfigError, .shopVoucherNotReadable)
+        }
+    }
+
     func testRefusesAPaceOrTimeLimitOfZeroOrLess() {
         let impatient = [
             "{\(watchList), \"secondsBetweenPasses\": 0}": ConfigError.notAboveZero("seconds between passes"),
