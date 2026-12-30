@@ -12,6 +12,22 @@ final class MatchTests: XCTestCase {
         XCTAssertFalse(try target(#""afterVoucherPrice": {"lowest": 81822}"#).matches(page))
     }
 
+    func testTheSavingOfTheSpecialVoucherMustBeInsideItsRangeToo() async throws {
+        let page = try await realPage()
+        let price = #""afterVoucherPrice": {"highest": 82000}"#
+
+        XCTAssertTrue(try target("\(price), \"specialVoucherSaving\": {\"lowest\": 1000, \"highest\": 2000}").matches(page))
+        XCTAssertFalse(try target("\(price), \"specialVoucherSaving\": {\"lowest\": 5000}").matches(page))
+    }
+
+    func testAPageWithNoSpecialVoucherIsNotAMatchForAnItemThatAsksForOne() throws {
+        let page = ProductPage(among: try labels(in: drawnCapture(saying: "P900 After Voucher")))
+
+        XCTAssertTrue(try target(#""afterVoucherPrice": {"highest": 900}"#).matches(page))
+        XCTAssertFalse(
+            try target(#""afterVoucherPrice": {"highest": 900}, "specialVoucherSaving": {"lowest": 1}"#).matches(page))
+    }
+
     private func realPage() async throws -> ProductPage {
         let phone = RecordedPhone(captures: [try savedCapture("product-page-special-voucher")])
         return ProductPage(among: try labels(in: try await phone.capture()))
