@@ -22,6 +22,14 @@ final class ConfigTests: XCTestCase {
         XCTAssertEqual(config.timeLimitMinutes, 60)
     }
 
+    func testChecksOneItemAMinuteForTwoHoursUnlessToldOtherwise() throws {
+        let config = try Config(json: "{\(watchList)}")
+
+        // A special voucher lasts 59 minutes, so a minute between passes is plenty.
+        XCTAssertEqual(config.secondsBetweenPasses, 60)
+        XCTAssertEqual(config.timeLimitMinutes, 120)
+    }
+
     func testRefusesAPaceOrTimeLimitOfZeroOrLess() {
         let impatient = [
             "{\(watchList), \"secondsBetweenPasses\": 0}": ConfigError.notAboveZero("seconds between passes"),
