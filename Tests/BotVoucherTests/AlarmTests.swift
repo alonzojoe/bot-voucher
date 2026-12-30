@@ -13,4 +13,12 @@ final class AlarmTests: XCTestCase {
     func testTheBotsOwnAlarmIsReadyToRingWithoutASoundFile() {
         XCTAssertNoThrow(try macAlarm(sound: nil))
     }
+
+    func testASoundFileNamedInTheConfigIsUsedAndOneThatCannotBePlayedIsRefused() {
+        // A sound that ships with macOS stands in for the user's own file.
+        XCTAssertNoThrow(try macAlarm(sound: URL(fileURLWithPath: "/System/Library/Sounds/Glass.aiff")))
+        XCTAssertThrowsError(try macAlarm(sound: URL(fileURLWithPath: "/nowhere/siren.mp3"))) {
+            XCTAssertEqual($0 as? AlarmError, .soundNotPlayable("/nowhere/siren.mp3"))
+        }
+    }
 }

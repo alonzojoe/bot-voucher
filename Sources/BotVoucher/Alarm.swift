@@ -3,9 +3,23 @@ import AppKit
 /// Tells the user about a match, and returns once the user has answered.
 public typealias Alarm = (Match) async -> Void
 
+public enum AlarmError: LocalizedError, Equatable {
+    case soundNotPlayable(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .soundNotPlayable(let file): "The alarm sound \(file) cannot be played. Name another file, or leave it out."
+        }
+    }
+}
+
 /// The real alarm. It rings on the Mac until the user presses Return, and never touches the phone.
+/// It rings the sound file when one is given, and the bot's own alarm sound otherwise.
+/// A file that cannot be played is refused here, so it is found before a run and not at the first match.
 public func macAlarm(sound file: URL?) throws -> Alarm {
-    let sound = NSSound(data: siren())!
+    guard let sound = file.map({ NSSound(contentsOf: $0, byReference: true) }) ?? NSSound(data: siren()) else {
+        throw AlarmError.soundNotPlayable(file?.path ?? "of the bot")
+    }
     sound.loops = true
     return { match in
         sound.play()
