@@ -38,8 +38,14 @@ do {
     case "inspect":
         let saved = try arguments.dropFirst().first.map { try loadCapture(from: URL(fileURLWithPath: $0)) }
         let phone: Phone = saved.map { RecordedPhone(captures: [$0]) } ?? MirroringPhone()
-        for label in try labels(in: try await phone.capture()) {
+        let seen = try labels(in: try await phone.capture())
+        for label in seen {
             print(String(format: "%.2f %.2f  %@", label.center.x, label.center.y, label.text))
+        }
+        let page = ProductPage(among: seen)
+        if let price = page.afterVoucherPrice { print("After-voucher price: ₱\(price)") }
+        if let saving = page.specialVoucherSaving {
+            print("Special voucher saving: ₱\(saving)" + (page.timeLeft.map { ", ends in \($0)" } ?? ""))
         }
     case "redact":
         guard arguments.count >= 5, (arguments.count - 3) % 2 == 0 else {
