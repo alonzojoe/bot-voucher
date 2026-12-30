@@ -17,13 +17,24 @@ public struct Match: Equatable {
 public enum Verdict: Equatable {
     case match(Match)
     case noMatch(afterVoucherPrice: Int?, specialVoucherSaving: Int?)
+    /// Two reads a moment apart gave different amounts, so neither is believed.
+    case readsDiffer
 }
 
+/// Long enough for the page to be drawn again, short next to the 59 minutes a special voucher lasts.
+private let secondsBetweenReads = 1.0
+
 /// Reads the product page the phone is showing and says whether it is a match for the target item.
+/// A digit read wrongly could turn a plain price into a match, so a match is read a second time.
 public func verdict(for item: TargetItem, on phone: Phone, time: Time) async throws -> Verdict {
     let page = ProductPage(among: try labels(in: try await phone.capture()))
     guard item.matches(page), let price = page.afterVoucherPrice else {
         return .noMatch(afterVoucherPrice: page.afterVoucherPrice, specialVoucherSaving: page.specialVoucherSaving)
+    }
+    try await time.wait(secondsBetweenReads)
+    let again = ProductPage(among: try labels(in: try await phone.capture()))
+    guard again.afterVoucherPrice == price, again.specialVoucherSaving == page.specialVoucherSaving else {
+        return .readsDiffer
     }
     return .match(
         Match(

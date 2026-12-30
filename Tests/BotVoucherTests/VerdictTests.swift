@@ -14,6 +14,24 @@ final class VerdictTests: XCTestCase {
             .match(Match(item: "iPhone 17 Pro Max", afterVoucherPrice: 81_821, specialVoucherSaving: 1_669, timeLeft: "1 Hour")))
     }
 
+    func testAMatchIsOnlyBelievedWhenASecondReadAMomentLaterAgrees() async throws {
+        let item = try target(#""afterVoucherPrice": {"highest": 82000}"#)
+        let agreeing = RecordedPhone(captures: [
+            try savedCapture("product-page-special-voucher"), try savedCapture("product-page-special-voucher"),
+        ])
+        let differing = RecordedPhone(captures: [
+            try savedCapture("product-page-special-voucher"), drawnCapture(saying: "P61,821 After Voucher"),
+        ])
+        let waits = Waits()
+
+        let believed = try await verdict(for: item, on: agreeing, time: waits.time)
+        let doubted = try await verdict(for: item, on: differing, time: Waits().time)
+
+        guard case .match = believed else { return XCTFail("two reads that agree are a match") }
+        XCTAssertEqual(waits.all.count, 1)
+        XCTAssertEqual(doubted, .readsDiffer)
+    }
+
     func testAPageOutsideItsRangesIsNoMatchAndIsReadOnlyOnce() async throws {
         let phone = RecordedPhone(captures: [try savedCapture("product-page-special-voucher")])
         let item = try target(#""afterVoucherPrice": {"highest": 78000}"#)
