@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 /// One thing doctor looked at, and what to do when it is not right.
 public struct Check: Equatable {
@@ -42,4 +43,14 @@ public func findings(on phone: Phone) async -> [Check] {
                 advice: "Nothing was captured. \(error.localizedDescription)")
         ]
     }
+}
+
+/// Whether the alarm could be heard. macOS is asked, so this is checked by hand and not by a test.
+public func soundCheck() -> Check {
+    let silent = NSAppleScript(
+        source: "set sound to get volume settings\nreturn (output muted of sound) or (output volume of sound is 0)")?
+        .executeAndReturnError(nil).booleanValue
+    return Check(
+        "The Mac's sound is on", passed: silent != true,
+        advice: "The Mac is muted or its volume is at zero, so the alarm would be silent. Turn the sound up.")
 }

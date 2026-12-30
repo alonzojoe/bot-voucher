@@ -29,7 +29,7 @@ do {
         print("No connection screen is showing. The window reads: \(reads)")
     case "doctor":
         let phone = MirroringPhone()
-        let found = phone.systemChecks() + (await findings(on: phone))
+        let found = phone.systemChecks() + (await findings(on: phone)) + [soundCheck()]
         for check in found {
             print("\(check.passed ? "ok  " : "FAIL")  \(check.name)")
             if let advice = check.advice { print("      \(advice)") }
