@@ -28,6 +28,12 @@ final class MatchTests: XCTestCase {
             try target(#""afterVoucherPrice": {"highest": 900}, "specialVoucherSaving": {"lowest": 1}"#).matches(page))
     }
 
+    func testAPageWithNoAfterVoucherPriceIsNeverAMatch() throws {
+        let page = ProductPage(among: try labels(in: drawnCapture(saying: "P900")))
+
+        XCTAssertFalse(try target(#""afterVoucherPrice": {"highest": 100000}"#).matches(page))
+    }
+
     private func realPage() async throws -> ProductPage {
         let phone = RecordedPhone(captures: [try savedCapture("product-page-special-voucher")])
         return ProductPage(among: try labels(in: try await phone.capture()))
