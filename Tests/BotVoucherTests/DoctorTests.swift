@@ -57,4 +57,5 @@ final class DoctorTests: XCTestCase {
 struct ClosedPhone: Phone {
     func capture() async throws -> CGImage { throw PhoneError.mirroringNotOpen }
     func tap(_ point: CGPoint) async throws { throw PhoneError.mirroringNotOpen }
+    func scroll(by screens: Double) async throws { throw PhoneError.mirroringNotOpen }
 }

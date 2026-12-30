@@ -13,6 +13,7 @@ let usage = """
       inspect [file]   print the text the bot reads and where, on the phone or in a saved capture
       redact <capture> <saved> [--words <text>]... [--area <x,y,width,height>]...
                        save a copy of a capture with the words and areas covered in black
+      scroll <screens> scroll the phone by a number of screens, below zero to go back up
       tap <x> <y>      send a tap, as fractions of the mirroring window from 0 to 1 from its top left
     """
 
@@ -102,6 +103,13 @@ do {
         }
         try save(try redact(try loadCapture(from: capture), words: words, areas: areas), to: saved)
         print("Saved \(saved.path)")
+    case "scroll":
+        guard arguments.count == 2, let screens = Double(arguments[1]) else {
+            print(usage)
+            exit(2)
+        }
+        try await MirroringPhone().scroll(by: screens)
+        print("Sent a scroll of \(screens) screens. Take a capture to see where it ended.")
     case "tap":
         guard arguments.count == 3, let x = Double(arguments[1]), let y = Double(arguments[2]),
             (0...1).contains(x), (0...1).contains(y)

@@ -100,4 +100,30 @@ public struct MirroringPhone: Phone {
             try await Task.sleep(for: .milliseconds(80))
         }
     }
+
+    public func scroll(by screens: Double) async throws {
+        guard AXIsProcessTrusted() else { throw PhoneError.accessibilityNotAllowed }
+        let frame = try window().frame
+        app?.activate()
+        try await Task.sleep(for: .milliseconds(300))
+        // The wheel scrolls whatever is under the pointer, so the pointer goes to the middle of the phone first.
+        let middle = CGPoint(x: frame.midX, y: frame.midY)
+        guard let move = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: middle, mouseButton: .left)
+        else { throw PhoneError.tapNotSent }
+        move.post(tap: .cghidEventTap)
+        try await Task.sleep(for: .milliseconds(150))
+        // On the real phone a wheel turn of 360 pixels moved a page by about 340, so a pixel is taken for a pixel.
+        // Small turns are sent one after another, the way a hand turns a wheel.
+        var left = Int32(abs(screens) * frame.height)
+        while left > 0 {
+            let turn = min(left, 60)
+            // A wheel turn below zero moves the page up, which shows what is further down.
+            guard let wheel = CGEvent(
+                scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: screens > 0 ? -turn : turn, wheel2: 0, wheel3: 0)
+            else { throw PhoneError.tapNotSent }
+            wheel.post(tap: .cghidEventTap)
+            left -= turn
+            try await Task.sleep(for: .milliseconds(15))
+        }
+    }
 }

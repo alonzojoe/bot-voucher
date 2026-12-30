@@ -12,6 +12,15 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(connect.center.x, 0.5, accuracy: 0.05)
         XCTAssertEqual(connect.center.y, 0.68, accuracy: 0.05)
     }
+
+    func testTheRecordedPhoneRemembersEveryScroll() async throws {
+        let phone = RecordedPhone(captures: [try savedCapture("mirroring-timed-out")])
+
+        try await phone.scroll(by: 0.5)
+        try await phone.scroll(by: -10)
+
+        XCTAssertEqual(phone.scrolls, [0.5, -10])
+    }
 }
 
 func savedCapture(_ name: String) throws -> CGImage {
