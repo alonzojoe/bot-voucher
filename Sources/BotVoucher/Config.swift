@@ -35,7 +35,11 @@ public struct TargetItem: Decodable, Equatable {
         item = (try values.decodeIfPresent(String.self, forKey: .item) ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !item.isEmpty else { throw ConfigError.missing("item in the watch list") }
-        afterVoucherPrice = try values.decode(PesoRange.self, forKey: .afterVoucherPrice)
+        // Without it the bot would not know which price the user is willing to hear about.
+        guard let price = try values.decodeIfPresent(PesoRange.self, forKey: .afterVoucherPrice) else {
+            throw ConfigError.missing("after-voucher price range for \(item)")
+        }
+        afterVoucherPrice = price
         specialVoucherSaving = try values.decodeIfPresent(PesoRange.self, forKey: .specialVoucherSaving)
     }
 

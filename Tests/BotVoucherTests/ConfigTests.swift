@@ -44,6 +44,14 @@ final class ConfigTests: XCTestCase {
         }
     }
 
+    func testRefusesATargetItemWithNoAfterVoucherPriceRange() {
+        let json = #"{"watchList": [{"item": "Wireless Earbuds", "specialVoucherSaving": {"lowest": 100}}]}"#
+
+        XCTAssertThrowsError(try Config(json: json)) {
+            XCTAssertEqual($0 as? ConfigError, .missing("after-voucher price range for Wireless Earbuds"))
+        }
+    }
+
     func testRefusesAPaceOrTimeLimitOfZeroOrLess() {
         let impatient = [
             "{\(watchList), \"secondsBetweenPasses\": 0}": ConfigError.notAboveZero("seconds between passes"),
