@@ -100,10 +100,13 @@ final class ConnectTests: XCTestCase {
     }
 }
 
-/// Remembers every wait the bot asked for, and makes none of them.
+/// Remembers every wait the bot asked for, and makes none of them. Its clock moves on by what was waited.
 final class Waits {
     private(set) var all: [TimeInterval] = []
-    var time: Time { Time(wait: { self.all.append($0) }) }
+    let start = Date(timeIntervalSince1970: 0)
+    var time: Time {
+        Time(now: { self.start.addingTimeInterval(self.all.reduce(0, +)) }, wait: { self.all.append($0) })
+    }
 }
 
 /// A stand-in for a capture that does not exist yet: plain text on white, the size of the mirroring window.
