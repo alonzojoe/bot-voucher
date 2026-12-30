@@ -6,11 +6,14 @@ public struct ProductPage: Equatable {
     public let afterVoucherPrice: Int?
     /// In pesos, as the banner of a special voucher gives it.
     public let specialVoucherSaving: Int?
+    /// How long the voucher has left, in the page's own words, such as 1 Hour.
+    public let timeLeft: String?
 
     public init(among labels: [Label]) {
         afterVoucherPrice = labels.first { $0.text.contains("After Voucher") }.flatMap { pesos(in: $0.text) }
         specialVoucherSaving = labels.first { $0.text.contains("Special") && $0.text.contains("saving") }
             .flatMap { pesos(in: $0.text) }
+        timeLeft = labels.lazy.compactMap { $0.text.firstMatch(of: #/Ends in (.+)$/#) }.first.map { String($0.1) }
     }
 }
 

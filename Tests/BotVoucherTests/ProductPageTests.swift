@@ -18,4 +18,12 @@ final class ProductPageTests: XCTestCase {
         // The page writes it short, as 1.669K.
         XCTAssertEqual(page.specialVoucherSaving, 1_669)
     }
+
+    func testReadsHowLongTheSpecialVoucherHasLeft() async throws {
+        let phone = RecordedPhone(captures: [try savedCapture("product-page-special-voucher")])
+
+        let page = ProductPage(among: try labels(in: try await phone.capture()))
+
+        XCTAssertEqual(page.timeLeft, "1 Hour")
+    }
 }
