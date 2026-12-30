@@ -3,19 +3,33 @@ import Foundation
 public enum ConfigError: LocalizedError, Equatable {
     case missing(String)
     case notAboveZero(String)
+    case emptyRange
 
     public var errorDescription: String? {
         switch self {
         case .missing(let what): "The config has no \(what)."
         case .notAboveZero(let what): "The \(what) in the config must be above zero."
+        case .emptyRange: "A range in the config has no lowest and no highest amount. Give at least one."
         }
     }
 }
 
-/// A lowest and a highest amount of pesos.
+/// A lowest and a highest amount of pesos. Either end can be left out, which leaves that end open.
 public struct PesoRange: Decodable, Equatable {
     public let lowest: Int?
     public let highest: Int?
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        lowest = try values.decodeIfPresent(Int.self, forKey: .lowest)
+        highest = try values.decodeIfPresent(Int.self, forKey: .highest)
+        // A range with no ends would hold for any amount, which is never what a typing slip meant.
+        guard lowest != nil || highest != nil else { throw ConfigError.emptyRange }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case lowest, highest
+    }
 
     public init(lowest: Int?, highest: Int?) {
         self.lowest = lowest

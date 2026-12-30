@@ -52,6 +52,20 @@ final class ConfigTests: XCTestCase {
         }
     }
 
+    func testARangeCanLeaveOutItsLowestOrItsHighestButNotBoth() throws {
+        let open = try Config(
+            json: #"""
+                {"watchList": [{"item": "Wireless Earbuds", "afterVoucherPrice": {"highest": 900},
+                                "specialVoucherSaving": {"lowest": 100}}]}
+                """#)
+
+        XCTAssertEqual(open.watchList[0].afterVoucherPrice, PesoRange(lowest: nil, highest: 900))
+        XCTAssertEqual(open.watchList[0].specialVoucherSaving, PesoRange(lowest: 100, highest: nil))
+        XCTAssertThrowsError(try Config(json: #"{"watchList": [{"item": "Wireless Earbuds", "afterVoucherPrice": {}}]}"#)) {
+            XCTAssertEqual($0 as? ConfigError, .emptyRange)
+        }
+    }
+
     func testRefusesAPaceOrTimeLimitOfZeroOrLess() {
         let impatient = [
             "{\(watchList), \"secondsBetweenPasses\": 0}": ConfigError.notAboveZero("seconds between passes"),
