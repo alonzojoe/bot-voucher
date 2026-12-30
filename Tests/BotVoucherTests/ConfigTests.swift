@@ -30,6 +30,20 @@ final class ConfigTests: XCTestCase {
         XCTAssertEqual(config.timeLimitMinutes, 120)
     }
 
+    func testRefusesAConfigWithNoWatchListOrAnItemWithNoName() {
+        let price = #""afterVoucherPrice": {"highest": 900}"#
+        let incomplete = [
+            "{}": ConfigError.missing("watch list"),
+            #"{"watchList": []}"#: .missing("watch list"),
+            "{\"watchList\": [{\(price)}]}": .missing("item in the watch list"),
+            "{\"watchList\": [{\"item\": \"  \", \(price)}]}": .missing("item in the watch list"),
+        ]
+
+        for (json, reason) in incomplete {
+            XCTAssertThrowsError(try Config(json: json), json) { XCTAssertEqual($0 as? ConfigError, reason) }
+        }
+    }
+
     func testRefusesAPaceOrTimeLimitOfZeroOrLess() {
         let impatient = [
             "{\(watchList), \"secondsBetweenPasses\": 0}": ConfigError.notAboveZero("seconds between passes"),

@@ -29,6 +29,19 @@ public struct TargetItem: Decodable, Equatable {
     public let item: String
     public let afterVoucherPrice: PesoRange
     public let specialVoucherSaving: PesoRange?
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        item = (try values.decodeIfPresent(String.self, forKey: .item) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !item.isEmpty else { throw ConfigError.missing("item in the watch list") }
+        afterVoucherPrice = try values.decode(PesoRange.self, forKey: .afterVoucherPrice)
+        specialVoucherSaving = try values.decodeIfPresent(PesoRange.self, forKey: .specialVoucherSaving)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case item, afterVoucherPrice, specialVoucherSaving
+    }
 }
 
 /// What a run watches for, and how patiently.
@@ -43,7 +56,8 @@ public struct Config: Decodable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        watchList = try values.decode([TargetItem].self, forKey: .watchList)
+        watchList = try values.decodeIfPresent([TargetItem].self, forKey: .watchList) ?? []
+        guard !watchList.isEmpty else { throw ConfigError.missing("watch list") }
         secondsBetweenPasses = try values.decodeIfPresent(Double.self, forKey: .secondsBetweenPasses) ?? 60
         timeLimitMinutes = try values.decodeIfPresent(Double.self, forKey: .timeLimitMinutes) ?? 120
         // A pace of zero would open product pages over and over without a pause.
