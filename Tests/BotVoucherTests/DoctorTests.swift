@@ -5,9 +5,9 @@ final class DoctorTests: XCTestCase {
     func testAConnectionScreenFailsTheCheckAndTheAdviceNamesIt() async throws {
         let phone = RecordedPhone(captures: [try savedCapture("mirroring-timed-out")])
 
-        let check = await findings(on: phone).check
+        let found = await findings(on: phone)
+        let check = try XCTUnwrap(found.first { $0.name == "No connection screen is showing" })
 
-        XCTAssertEqual(check.name, "No connection screen is showing")
         XCTAssertFalse(check.passed)
         XCTAssertTrue(try XCTUnwrap(check.advice).contains("Timed Out"))
     }
@@ -15,26 +15,39 @@ final class DoctorTests: XCTestCase {
     func testACaptureThatFailsIsNotTakenForAConnectionScreen() async throws {
         let found = await findings(on: ClosedPhone())
 
-        XCTAssertEqual(found.check.name, "The phone could be looked at")
-        XCTAssertFalse(found.check.passed)
-        XCTAssertTrue(try XCTUnwrap(found.check.advice).contains(PhoneError.mirroringNotOpen.localizedDescription))
-        XCTAssertNil(found.captureSize)
+        XCTAssertEqual(found.map(\.name), ["The phone could be looked at"])
+        XCTAssertFalse(found[0].passed)
+        XCTAssertTrue(try XCTUnwrap(found[0].advice).contains(PhoneError.mirroringNotOpen.localizedDescription))
     }
 
-    func testShowsTheSizeOfTheCaptureWithoutJudgingIt() async throws {
+    func testACaptureTooNarrowToReadPricesFailsItsCheckAndSaysHowToMakeItLarger() async throws {
+        // This capture is 318 pixels wide, the size at which a saving was misread on the real phone.
         let phone = RecordedPhone(captures: [try savedCapture("mirroring-timed-out")])
 
         let found = await findings(on: phone)
+        let check = try XCTUnwrap(found.first { $0.name == "The capture is wide enough to read" })
 
-        XCTAssertEqual(found.captureSize, "318 by 701 pixels")
+        XCTAssertFalse(check.passed)
+        XCTAssertTrue(try XCTUnwrap(check.advice).contains("318"))
+        XCTAssertTrue(try XCTUnwrap(check.advice).contains("Larger"))
+    }
+
+    func testACaptureAtTheLargerWindowSizeIsWideEnough() async throws {
+        // This capture is 410 pixels wide, taken after View, Larger.
+        let phone = RecordedPhone(captures: [try savedCapture("mirroring-iphone-in-use")])
+
+        let found = await findings(on: phone)
+        let check = try XCTUnwrap(found.first { $0.name == "The capture is wide enough to read" })
+
+        XCTAssertTrue(check.passed)
     }
 
     func testAnythingElsePassesTheCheck() async throws {
         let phone = RecordedPhone(captures: [drawnCapture(saying: "Shopping Cart")])
 
-        let check = await findings(on: phone).check
+        let found = await findings(on: phone)
+        let check = try XCTUnwrap(found.first { $0.name == "No connection screen is showing" })
 
-        XCTAssertEqual(check.name, "No connection screen is showing")
         XCTAssertTrue(check.passed)
         XCTAssertNil(check.advice)
     }

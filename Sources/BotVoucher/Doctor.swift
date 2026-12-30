@@ -14,31 +14,32 @@ public struct Check: Equatable {
     }
 }
 
-/// What doctor found by looking at the phone.
-public struct PhoneFindings: Equatable {
-    public let check: Check
-    /// Shown as it is and never judged: what is big enough to read is not known until real Shopee captures exist.
-    public let captureSize: String?
-}
+/// A saving was misread on a capture 318 pixels wide, and read the same three times in a row at 410.
+public let narrowestReadableCapture = 400
 
-public func findings(on phone: Phone) async -> PhoneFindings {
+/// What doctor finds by looking at the phone.
+public func findings(on phone: Phone) async -> [Check] {
     do {
         let capture = try await phone.capture()
         let screen = ConnectionScreen(among: try labels(in: capture))
-        return PhoneFindings(
+        return [
             // The bot only knows the connection screens, so this is all it can honestly say about the phone.
-            check: Check(
+            Check(
                 "No connection screen is showing", passed: screen == nil,
                 advice: "iPhone Mirroring shows \(screen?.name ?? ""). Run the connect command, or bring the phone near and lock it."
             ),
-            captureSize: "\(capture.width) by \(capture.height) pixels")
+            Check(
+                "The capture is wide enough to read", passed: capture.width >= narrowestReadableCapture,
+                advice: "The capture is \(capture.width) pixels wide, and prices are misread below \(narrowestReadableCapture). In iPhone Mirroring choose View, then Larger."
+            ),
+        ]
     } catch {
         // Doctor is for finding what is wrong, so a capture that fails is a finding and not a crash.
         // It gets its own name, because nothing was looked at and no connection screen was seen.
-        return PhoneFindings(
-            check: Check(
+        return [
+            Check(
                 "The phone could be looked at", passed: false,
-                advice: "Nothing was captured. \(error.localizedDescription)"),
-            captureSize: nil)
+                advice: "Nothing was captured. \(error.localizedDescription)")
+        ]
     }
 }

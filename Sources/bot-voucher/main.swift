@@ -29,14 +29,11 @@ do {
         print("No connection screen is showing. The window reads: \(reads)")
     case "doctor":
         let phone = MirroringPhone()
-        let seen = await findings(on: phone)
-        let found = phone.systemChecks() + [seen.check]
+        let found = phone.systemChecks() + (await findings(on: phone))
         for check in found {
             print("\(check.passed ? "ok  " : "FAIL")  \(check.name)")
             if let advice = check.advice { print("      \(advice)") }
         }
-        // The size is only shown. Nothing here says whether it is big enough.
-        if let size = seen.captureSize { print("      The capture is \(size).") }
         if found.contains(where: { !$0.passed }) { exit(1) }
     case "inspect":
         let saved = try arguments.dropFirst().first.map { try loadCapture(from: URL(fileURLWithPath: $0)) }
