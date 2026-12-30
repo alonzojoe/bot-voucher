@@ -34,4 +34,12 @@ final class ProductPageTests: XCTestCase {
         XCTAssertNil(page.specialVoucherSaving)
         XCTAssertNil(page.timeLeft)
     }
+
+    func testReadsAPriceWhetherThePesoSignComesOutAsTheSignOrAsALetterP() throws {
+        for sign in ["₱", "P"] {
+            let seen = try labels(in: drawnCapture(saying: "\(sign)1,500 After Voucher"))
+
+            XCTAssertEqual(ProductPage(among: seen).afterVoucherPrice, 1_500, seen.map(\.text).joined())
+        }
+    }
 }
