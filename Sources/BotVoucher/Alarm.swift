@@ -22,12 +22,26 @@ public func macAlarm(sound file: URL?) throws -> Alarm {
     }
     sound.loops = true
     return { match in
+        notify(match.summary)
         sound.play()
         print("\(match.summary)\nPress Return to stop the alarm.")
         // Reading the keyboard blocks, so it is kept off the thread the rest of the bot runs on.
         _ = await Task.detached { readLine() }.value
         sound.stop()
     }
+}
+
+/// Shows a notification on the Mac. A command line tool has no app to post one from, so macOS is asked to.
+public func notify(_ text: String) {
+    let ask = Process()
+    ask.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+    // The text goes in as an argument, so nothing in a product name can be run as a script.
+    ask.arguments = [
+        "-e", "on run texts", "-e", "display notification (item 1 of texts) with title \"Bot Voucher\"", "-e", "end run",
+        text,
+    ]
+    // The sound still rings when the notification cannot be shown, so a failure here is let go.
+    try? ask.run()
 }
 
 /// The bot's own alarm sound: one second of two tones taking turns, made here so no sound file has to ship.
