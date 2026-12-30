@@ -84,6 +84,10 @@ public struct Config: Decodable, Equatable {
         self = try JSONDecoder().decode(Config.self, from: Data(json.utf8))
     }
 
+    public init(file: URL) throws {
+        try self.init(json: try String(contentsOf: file, encoding: .utf8))
+    }
+
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         watchList = try values.decodeIfPresent([TargetItem].self, forKey: .watchList) ?? []

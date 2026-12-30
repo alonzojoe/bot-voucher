@@ -86,6 +86,14 @@ final class ConfigTests: XCTestCase {
         }
     }
 
+    func testReadsTheConfigFromAFile() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        try "{\(watchList)}".write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+
+        XCTAssertEqual(try Config(file: file).watchList.map(\.item), ["Wireless Earbuds"])
+    }
+
     func testRefusesAPaceOrTimeLimitOfZeroOrLess() {
         let impatient = [
             "{\(watchList), \"secondsBetweenPasses\": 0}": ConfigError.notAboveZero("seconds between passes"),
