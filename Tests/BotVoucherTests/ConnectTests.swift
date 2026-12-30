@@ -29,6 +29,18 @@ final class ConnectTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(phone.taps.first).y, 0.67, accuracy: 0.05)
     }
 
+    func testTapsConnectWhenTheIPhoneHasToBeUnlockedFirst() async throws {
+        let phone = RecordedPhone(captures: [
+            try savedCapture("mirroring-unlock-your-iphone"), drawnCapture(saying: "Shopping Cart"),
+        ])
+
+        try await connect(phone, time: Waits().time)
+
+        XCTAssertEqual(phone.taps.count, 1)
+        XCTAssertEqual(try XCTUnwrap(phone.taps.first).x, 0.5, accuracy: 0.05)
+        XCTAssertEqual(try XCTUnwrap(phone.taps.first).y, 0.67, accuracy: 0.05)
+    }
+
     func testGivesUpAfterThreeTriesOnAScreenThatNeverChanges() async throws {
         let phone = RecordedPhone(captures: [try savedCapture("mirroring-timed-out")])
         let waits = Waits()
