@@ -5,6 +5,9 @@ let usage = """
     usage: bot-voucher <command>
 
       capture [file]   save a capture of the phone, to capture.png unless a file is named
+      check <config> [file]
+                       say whether the product page on the phone, or in a saved capture, is a match
+                       for its target item in the config, and ring the alarm when it is
       connect          get the phone back when iPhone Mirroring shows a connection screen
       doctor           check everything a run needs, and say how to fix what is wrong
       inspect [file]   print the text the bot reads and where, on the phone or in a saved capture
@@ -21,6 +24,30 @@ do {
         let file = URL(fileURLWithPath: arguments.dropFirst().first ?? "capture.png")
         try save(try await MirroringPhone().capture(), to: file)
         print("Saved \(file.path)")
+    case "check":
+        guard (2...3).contains(arguments.count) else {
+            print(usage)
+            exit(2)
+        }
+        let config = try Config(file: URL(fileURLWithPath: arguments[1]))
+        let alarm = try macAlarm(sound: config.alarmSound.map { URL(fileURLWithPath: $0) })
+        let saved = try arguments.dropFirst(2).first.map { try loadCapture(from: URL(fileURLWithPath: $0)) }
+        let phone: Phone = saved.map { RecordedPhone(captures: [$0]) } ?? MirroringPhone()
+        let seen = try labels(in: try await phone.capture())
+        guard let item = config.watchList.first(where: { $0.name(among: seen) != nil }) else {
+            FileHandle.standardError.write(Data("No target item of the watch list is named on this screen.\n".utf8))
+            exit(1)
+        }
+        switch try await verdict(for: item, on: phone, time: .real) {
+        case .match(let match):
+            await alarm(match)
+        case .noMatch(let price, let saving):
+            let read = [price.map { "an after-voucher price of ₱\($0)" }, saving.map { "a special voucher saving ₱\($0)" }]
+                .compactMap { $0 }.joined(separator: " and ")
+            print("\(item.item) is no match. The page shows \(read.isEmpty ? "no after-voucher price" : read).")
+        case .readsDiffer:
+            print("Two reads of the page gave different amounts, so nothing is said about \(item.item).")
+        }
     case "connect":
         let phone = MirroringPhone()
         try await connect(phone, time: .real)
