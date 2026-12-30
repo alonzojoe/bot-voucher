@@ -34,6 +34,16 @@ final class MatchTests: XCTestCase {
         XCTAssertFalse(try target(#""afterVoucherPrice": {"highest": 100000}"#).matches(page))
     }
 
+    func testFindsWhereATargetItemIsNamedOnAScreenWhateverItsCase() async throws {
+        let phone = RecordedPhone(captures: [try savedCapture("product-page-special-voucher")])
+        let seen = try labels(in: try await phone.capture())
+
+        let name = try XCTUnwrap(try target(#""afterVoucherPrice": {"highest": 1}"#, item: "iphone 17 pro max").name(among: seen))
+
+        XCTAssertEqual(name.text, "Apple iPhone 17 Pro Max")
+        XCTAssertNil(try target(#""afterVoucherPrice": {"highest": 1}"#, item: "MacBook Air").name(among: seen))
+    }
+
     private func realPage() async throws -> ProductPage {
         let phone = RecordedPhone(captures: [try savedCapture("product-page-special-voucher")])
         return ProductPage(among: try labels(in: try await phone.capture()))
