@@ -9,4 +9,13 @@ final class ProductPageTests: XCTestCase {
 
         XCTAssertEqual(page.afterVoucherPrice, 81_821)
     }
+
+    func testReadsTheSavingOfTheSpecialVoucherInPesos() async throws {
+        let phone = RecordedPhone(captures: [try savedCapture("product-page-special-voucher")])
+
+        let page = ProductPage(among: try labels(in: try await phone.capture()))
+
+        // The page writes it short, as 1.669K.
+        XCTAssertEqual(page.specialVoucherSaving, 1_669)
+    }
 }
