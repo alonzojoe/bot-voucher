@@ -1,0 +1,15 @@
+{
+  "watchList": [
+    {
+      "item": "iPhone 17 Pro Max",
+      "afterVoucherPrice": { "lowest": 70000, "highest": 78000 },
+      "specialVoucherSaving": { "lowest": 5000 }
+    },
+    {
+      "item": "MacBook Air",
+      "afterVoucherPrice": { "lowest": 60000, "highest": 80000 }
+    }
+  ],
+  "secondsBetweenPasses": 60,
+  "timeLimitMinutes": 120
+}

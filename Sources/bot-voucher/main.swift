@@ -8,8 +8,13 @@ let usage = """
       connect          get the phone back when iPhone Mirroring shows a connection screen
       doctor           check everything a run needs, and say how to fix what is wrong
       inspect [file]   print the text the bot reads and where, on the phone or in a saved capture
+      match <config> [file]
+                       say whether the product page on the phone, or in a saved capture, is a match
+                       for its target item in the config, and ring the alarm when it is
       redact <capture> <saved> [--words <text>]... [--area <x,y,width,height>]...
                        save a copy of a capture with the words and areas covered in black
+      run <config>     watch the items in the config's watch list, and ring the alarm on every match
+      scroll <screens> scroll the phone by a number of screens, below zero to go back up
       tap <x> <y>      send a tap, as fractions of the mirroring window from 0 to 1 from its top left
     """
 
@@ -21,6 +26,28 @@ do {
         let file = URL(fileURLWithPath: arguments.dropFirst().first ?? "capture.png")
         try save(try await MirroringPhone().capture(), to: file)
         print("Saved \(file.path)")
+    case "match":
+        guard (2...3).contains(arguments.count) else {
+            print(usage)
+            exit(2)
+        }
+        let config = try Config(file: URL(fileURLWithPath: arguments[1]))
+        let alarm = try macAlarm(sound: config.alarmSound.map { URL(fileURLWithPath: $0) })
+        let saved = try arguments.dropFirst(2).first.map { try loadCapture(from: URL(fileURLWithPath: $0)) }
+        let phone: Phone = saved.map { RecordedPhone(captures: [$0]) } ?? MirroringPhone()
+        let seen = try labels(in: try await phone.capture())
+        guard let item = config.watchList.first(where: { $0.name(among: seen) != nil }) else {
+            FileHandle.standardError.write(Data("No target item of the watch list is named on this screen.\n".utf8))
+            exit(1)
+        }
+        switch try await verdict(for: item, on: phone, time: .real) {
+        case .match(let match):
+            await alarm(match)
+        case .noMatch(let price, let saving):
+            print(noMatch(item.item, afterVoucherPrice: price, specialVoucherSaving: saving))
+        case .readsDiffer:
+            print("Two reads of the page gave different amounts, so nothing is said about \(item.item).")
+        }
     case "connect":
         let phone = MirroringPhone()
         try await connect(phone, time: .real)
@@ -29,20 +56,23 @@ do {
         print("No connection screen is showing. The window reads: \(reads)")
     case "doctor":
         let phone = MirroringPhone()
-        let seen = await findings(on: phone)
-        let found = phone.systemChecks() + [seen.check]
+        let found = phone.systemChecks() + (await findings(on: phone)) + [soundCheck()]
         for check in found {
             print("\(check.passed ? "ok  " : "FAIL")  \(check.name)")
             if let advice = check.advice { print("      \(advice)") }
         }
-        // The size is only shown. Nothing here says whether it is big enough.
-        if let size = seen.captureSize { print("      The capture is \(size).") }
         if found.contains(where: { !$0.passed }) { exit(1) }
     case "inspect":
         let saved = try arguments.dropFirst().first.map { try loadCapture(from: URL(fileURLWithPath: $0)) }
         let phone: Phone = saved.map { RecordedPhone(captures: [$0]) } ?? MirroringPhone()
-        for label in try labels(in: try await phone.capture()) {
+        let seen = try labels(in: try await phone.capture())
+        for label in seen {
             print(String(format: "%.2f %.2f  %@", label.center.x, label.center.y, label.text))
+        }
+        let page = ProductPage(among: seen)
+        if let price = page.afterVoucherPrice { print("After-voucher price: \(inPesos(price))") }
+        if let saving = page.specialVoucherSaving {
+            print("Special voucher saving: \(inPesos(saving))" + (page.timeLeft.map { ", ends in \($0)" } ?? ""))
         }
     case "redact":
         guard arguments.count >= 5, (arguments.count - 3) % 2 == 0 else {
@@ -72,6 +102,36 @@ do {
         }
         try save(try redact(try loadCapture(from: capture), words: words, areas: areas), to: saved)
         print("Saved \(saved.path)")
+    case "run":
+        guard arguments.count == 2 else {
+            print(usage)
+            exit(2)
+        }
+        let config = try Config(file: URL(fileURLWithPath: arguments[1]))
+        let alarm = try macAlarm(sound: config.alarmSound.map { URL(fileURLWithPath: $0) })
+        // A sleeping Mac ends the mirroring, so it is kept awake for as long as the run lasts.
+        let awake = ProcessInfo.processInfo.beginActivity(
+            options: [.idleSystemSleepDisabled, .idleDisplaySleepDisabled], reason: "A run is watching the phone")
+        defer { ProcessInfo.processInfo.endActivity(awake) }
+        print("Watching \(config.watchList.map(\.item).joined(separator: ", ")). Press Control and C to stop.")
+        do {
+            let stop = try await run(config, on: MirroringPhone(), time: .real, alarm: alarm) {
+                print("\(Date().formatted(date: .omitted, time: .standard))  \($0)")
+            }
+            print("The run stopped. \(stop.reason)")
+            notify("The run stopped. \(stop.reason)")
+        } catch {
+            // A run that ends on an error is a stop too, and the user may not be looking at the terminal.
+            notify("The run stopped. \(error.localizedDescription)")
+            throw error
+        }
+    case "scroll":
+        guard arguments.count == 2, let screens = Double(arguments[1]) else {
+            print(usage)
+            exit(2)
+        }
+        try await MirroringPhone().scroll(by: screens)
+        print("Sent a scroll of \(screens) screens. Take a capture to see where it ended.")
     case "tap":
         guard arguments.count == 3, let x = Double(arguments[1]), let y = Double(arguments[2]),
             (0...1).contains(x), (0...1).contains(y)

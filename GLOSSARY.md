@@ -1,19 +1,51 @@
 # Bot Voucher
 
-A bot that watches one item in the user's Shopee cart and claims a voucher for it the moment Shopee offers one.
+A bot that watches items in the user's Shopee cart and sounds an alarm the moment Shopee offers one at a price the user chose.
 
 ## Language
 
+**Watch List**:
+The target items a run checks, in the order the user wrote them.
+_Avoid_: Targets, wishlist, items to check
+
 **Target Item**:
-The one product in the Shopee cart that a run watches, named by part of its product name.
+One product in the watch list, named by part of its product name, with the ranges that make it a match.
 _Avoid_: Item #1, first item, product
 
-**Target Voucher**:
-The voucher a run waits for on the target item's product page, named by its text, such as `₱100 off`.
-_Avoid_: Promo, coupon, discount
+**Special Voucher**:
+A price deal Shopee puts on a product for a short time and applies by itself. It has no claim button.
+_Avoid_: Promo, flash deal, special
+
+**Shop Voucher**:
+A voucher offered by the shop that sells the product.
+_Avoid_: Seller voucher, store coupon
+
+**Saving**:
+How many pesos a voucher takes off the price.
+_Avoid_: Discount, voucher amount
+
+**After-Voucher Price**:
+What the product page says the user pays once its vouchers are applied.
+_Avoid_: Final price, discounted price
+
+**Match**:
+A target item whose after-voucher price and savings are all inside the ranges set for it.
+_Avoid_: Hit, target met
+
+**Verdict**:
+What the bot makes of a target item's product page: a match, no match, or two reads that differ.
+_Avoid_: Result, outcome
+
+**Rest**:
+The hour a target item is left alone after a match, so that one special voucher does not ring twice.
+_Avoid_: Cooldown, snooze
+
+**Alarm**:
+The sound and the notification on the Mac that tell the user about a match, until the user answers.
+_Avoid_: Alert, ping
 
 **Pass**:
-One trip from the cart to the target item's product page and back, looking for the target voucher.
+One trip from the cart to a target item's product page and back, to see whether it is a match.
 _Avoid_: Refresh, poll, attempt, loop
 
 **Pace**:
@@ -21,15 +53,15 @@ The wait between one pass and the next.
 _Avoid_: Interval, delay, refresh rate
 
 **Run**:
-One session of the bot from start to end: a series of passes that ends in a claim or a stop.
+One session of the bot from start to end: passes round the watch list, with an alarm on every match, until a stop.
 _Avoid_: Session, job
 
 **Claim**:
-Taking the target voucher on the product page, confirmed by Shopee showing it as claimed.
+Taking a voucher that has a claim button, confirmed by Shopee showing it as claimed. A special voucher is never claimed.
 _Avoid_: Grab, collect, redeem
 
 **Stop**:
-The end of a run without a claim, always with a reason: time is up, a verification screen, the target item is gone or sold out, a screen that cannot be read, iPhone Mirroring not being available, or a missing macOS permission.
+The end of a run, always with a reason: time is up, a verification screen, no target item found in the cart, a screen that cannot be read, iPhone Mirroring not being available, or a missing macOS permission.
 _Avoid_: Abort, crash, exit
 
 **Verification Screen**:

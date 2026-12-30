@@ -1,9 +1,10 @@
 import CoreGraphics
 
-/// A phone that plays saved captures in order and remembers every tap, for tests and for reading a saved capture.
+/// A phone that plays saved captures in order and remembers every tap and scroll, for tests and for reading a saved capture.
 public final class RecordedPhone: Phone {
     private var captures: [CGImage]
     public private(set) var taps: [CGPoint] = []
+    public private(set) var scrolls: [Double] = []
 
     public init(captures: [CGImage]) {
         precondition(!captures.isEmpty, "A recorded phone needs at least one capture.")
@@ -17,5 +18,9 @@ public final class RecordedPhone: Phone {
 
     public func tap(_ point: CGPoint) async throws {
         taps.append(point)
+    }
+
+    public func scroll(by screens: Double) async throws {
+        scrolls.append(screens)
     }
 }

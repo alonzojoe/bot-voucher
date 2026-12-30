@@ -1,0 +1,91 @@
+import Foundation
+
+/// Why a run ended.
+public enum Stop: Equatable {
+    case timeIsUp
+    case noTargetItemFound
+    /// The phone did not show the screen named here three times in a row. It may be a verification screen.
+    case notReadable(expected: String)
+
+    /// The reason in words, for the terminal and the notification.
+    public var reason: String {
+        switch self {
+        case .timeIsUp: "The time limit was reached."
+        case .noTargetItemFound: "No target item of the watch list was found in the cart."
+        case .notReadable(let expected):
+            "The phone did not show \(expected) \(unreadableScreensToStop) times in a row. If Shopee is asking you to verify, that is yours to answer."
+        }
+    }
+}
+
+public enum RunError: LocalizedError, Equatable {
+    case captureTooNarrow(Int)
+
+    public var errorDescription: String? {
+        switch self {
+        case .captureTooNarrow(let width):
+            "The capture is \(width) pixels wide, and prices are misread below \(narrowestReadableCapture). In iPhone Mirroring choose View, then Larger."
+        }
+    }
+}
+
+/// How long a matched item is left alone. A special voucher lasts 59 minutes, so the same one cannot ring twice.
+private let secondsToRest: TimeInterval = 60 * 60
+
+/// A screen that cannot be read once may still be loading. Three in a row is something the user has to see.
+private let unreadableScreensToStop = 3
+
+/// A run: passes round the watch list, with the alarm on every match, until a stop.
+/// What happens on each pass is said in one line, for the user to read along.
+public func run(
+    _ config: Config, on phone: Phone, time: Time, alarm: Alarm, say: (String) -> Void
+) async throws -> Stop {
+    // A connection screen is as wide as the window too, but it is the phone's screen that has to be read.
+    try await connect(phone, time: time)
+    let width = try await phone.capture().width
+    guard width >= narrowestReadableCapture else { throw RunError.captureTooNarrow(width) }
+
+    let end = time.now().addingTimeInterval(config.timeLimitMinutes * 60)
+    var restsUntil: [String: Date] = [:]
+    var unreadable = 0
+    while true {
+        var notFound = 0
+        for item in config.watchList {
+            guard time.now() < end else { return .timeIsUp }
+            if time.now() >= restsUntil[item.item] ?? .distantPast {
+                var notShown: String?
+                switch try await pass(for: item, on: phone, time: time, alarm: alarm) {
+                case .verdict(.match(let match)):
+                    restsUntil[item.item] = time.now().addingTimeInterval(secondsToRest)
+                    say("Match. \(match.summary) It is left alone for \(Int(secondsToRest / 60)) minutes now.")
+                case .verdict(.noMatch(let price, let saving)):
+                    say(noMatch(item.item, afterVoucherPrice: price, specialVoucherSaving: saving))
+                case .verdict(.readsDiffer):
+                    notShown = "the same amounts twice on the product page of \(item.item)"
+                case .notFound:
+                    notFound += 1
+                    say("\(item.item) was not found within \(screensToLook) screens of the top of the cart. Move it up, for example by adding it again.")
+                case .notReadable(let expected):
+                    notShown = expected
+                }
+                if let notShown {
+                    unreadable += 1
+                    say("The phone did not show \(notShown), so \(item.item) is left for the next pass.")
+                    guard unreadable < unreadableScreensToStop else { return .notReadable(expected: notShown) }
+                } else {
+                    unreadable = 0
+                }
+            }
+            try await time.wait(config.secondsBetweenPasses)
+        }
+        // With nothing to watch, going on would only scroll the cart for the rest of the time limit.
+        if notFound == config.watchList.count { return .noTargetItemFound }
+    }
+}
+
+/// What a product page that is no match showed, in one line.
+public func noMatch(_ item: String, afterVoucherPrice: Int?, specialVoucherSaving: Int?) -> String {
+    let price = afterVoucherPrice.map { "\(inPesos($0)) after voucher" } ?? "no after-voucher price"
+    let saving = specialVoucherSaving.map { ", special voucher saving \(inPesos($0))" } ?? ""
+    return "\(item) is no match: \(price)\(saving)."
+}

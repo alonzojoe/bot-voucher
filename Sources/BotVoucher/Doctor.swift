@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 /// One thing doctor looked at, and what to do when it is not right.
 public struct Check: Equatable {
@@ -14,31 +15,42 @@ public struct Check: Equatable {
     }
 }
 
-/// What doctor found by looking at the phone.
-public struct PhoneFindings: Equatable {
-    public let check: Check
-    /// Shown as it is and never judged: what is big enough to read is not known until real Shopee captures exist.
-    public let captureSize: String?
-}
+/// A saving was misread on a capture 318 pixels wide, and read the same three times in a row at 410.
+public let narrowestReadableCapture = 400
 
-public func findings(on phone: Phone) async -> PhoneFindings {
+/// What doctor finds by looking at the phone.
+public func findings(on phone: Phone) async -> [Check] {
     do {
         let capture = try await phone.capture()
         let screen = ConnectionScreen(among: try labels(in: capture))
-        return PhoneFindings(
+        return [
             // The bot only knows the connection screens, so this is all it can honestly say about the phone.
-            check: Check(
+            Check(
                 "No connection screen is showing", passed: screen == nil,
                 advice: "iPhone Mirroring shows \(screen?.name ?? ""). Run the connect command, or bring the phone near and lock it."
             ),
-            captureSize: "\(capture.width) by \(capture.height) pixels")
+            Check(
+                "The capture is wide enough to read", passed: capture.width >= narrowestReadableCapture,
+                advice: RunError.captureTooNarrow(capture.width).localizedDescription
+            ),
+        ]
     } catch {
         // Doctor is for finding what is wrong, so a capture that fails is a finding and not a crash.
         // It gets its own name, because nothing was looked at and no connection screen was seen.
-        return PhoneFindings(
-            check: Check(
+        return [
+            Check(
                 "The phone could be looked at", passed: false,
-                advice: "Nothing was captured. \(error.localizedDescription)"),
-            captureSize: nil)
+                advice: "Nothing was captured. \(error.localizedDescription)")
+        ]
     }
+}
+
+/// Whether the alarm could be heard. macOS is asked, so this is checked by hand and not by a test.
+public func soundCheck() -> Check {
+    let silent = NSAppleScript(
+        source: "set sound to get volume settings\nreturn (output muted of sound) or (output volume of sound is 0)")?
+        .executeAndReturnError(nil).booleanValue
+    return Check(
+        "The Mac's sound is on", passed: silent != true,
+        advice: "The Mac is muted or its volume is at zero, so the alarm would be silent. Turn the sound up.")
 }

@@ -5,6 +5,8 @@ public enum ConnectionScreen: Equatable, CaseIterable {
     case timedOut
     case phoneNotFound
     case cameraInUse
+    case unlockPhone
+    case phoneInUse
     /// The window is empty for a few seconds while iPhone Mirroring connects.
     case empty
 
@@ -14,6 +16,8 @@ public enum ConnectionScreen: Equatable, CaseIterable {
         case .timedOut: "Timed Out"
         case .phoneNotFound: "iPhone Not Found"
         case .cameraInUse: "iPhone Camera in Use"
+        case .unlockPhone: "Unlock Your iPhone"
+        case .phoneInUse: "iPhone in Use"
         case .empty: nil
         }
     }
@@ -24,7 +28,7 @@ public enum ConnectionScreen: Equatable, CaseIterable {
     /// The text of the button that asks iPhone Mirroring to try again.
     var button: String? {
         switch self {
-        case .timedOut: "Connect"
+        case .timedOut, .unlockPhone, .phoneInUse: "Connect"
         case .phoneNotFound: "Try Again"
         // iPhone Mirroring connects by itself once the camera is free.
         case .cameraInUse, .empty: nil
