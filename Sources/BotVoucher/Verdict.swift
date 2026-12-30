@@ -1,3 +1,5 @@
+import Foundation
+
 /// What the alarm tells the user about a match.
 public struct Match: Equatable {
     public let item: String
@@ -10,6 +12,19 @@ public struct Match: Equatable {
         self.afterVoucherPrice = afterVoucherPrice
         self.specialVoucherSaving = specialVoucherSaving
         self.timeLeft = timeLeft
+    }
+
+    /// One line that a notification can carry.
+    public var summary: String {
+        var text = "\(item) is \(pesos(afterVoucherPrice)) after voucher"
+        if let specialVoucherSaving { text += ", saving \(pesos(specialVoucherSaving))" }
+        if let timeLeft { text += ", ends in \(timeLeft)" }
+        return text + "."
+    }
+
+    private func pesos(_ amount: Int) -> String {
+        // A fixed locale, so the line reads the same on every Mac.
+        "₱" + amount.formatted(.number.locale(Locale(identifier: "en_PH")))
     }
 }
 
