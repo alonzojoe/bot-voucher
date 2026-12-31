@@ -13,6 +13,9 @@ public enum AlarmError: LocalizedError, Equatable {
     }
 }
 
+/// How long the alarm rings when there is no keyboard to answer it from.
+private let secondsToRingUnanswered = 60.0
+
 /// The real alarm. It rings on the Mac until the user presses Return, and never touches the phone.
 /// It rings the sound file when one is given, and the bot's own alarm sound otherwise.
 /// A file that cannot be played is refused here, so it is found before a run and not at the first match.
@@ -26,8 +29,13 @@ public func macAlarm(sound file: URL?) throws -> Alarm {
         // A silent alarm must not pass for a ringing one.
         let ringing = sound.play()
         print("\(match.summary)\n\(ringing ? "" : "The alarm sound could not be played. ")Press Return to stop the alarm.")
+        // A Return pressed earlier in the run is thrown away, so it cannot silence this alarm before it is heard.
+        tcflush(STDIN_FILENO, TCIFLUSH)
         // Reading the keyboard blocks, so it is kept off the thread the rest of the bot runs on.
-        _ = await Task.detached { readLine() }.value
+        let answered = await Task.detached { readLine() != nil }.value
+        // With no keyboard to read, as when the run was started in the background, the alarm rings for a while
+        // instead of stopping at once.
+        if !answered { try? await Task.sleep(for: .seconds(secondsToRingUnanswered)) }
         sound.stop()
     }
 }
