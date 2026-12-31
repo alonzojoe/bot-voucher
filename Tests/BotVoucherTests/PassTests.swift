@@ -59,6 +59,20 @@ final class PassTests: XCTestCase {
         XCTAssertEqual(phone.taps, [])
     }
 
+    func testANameReadDownByTheBottomBarIsScrolledUpAndNotTappedThere() async throws {
+        // Check Out sits in the bottom bar of the cart, so a name read that low is not safe to tap.
+        let phone = PretendShopee(
+            cart: [cartNaming("Apple iPhone 17 Pro Max", fromTop: 0.88), cartNaming("Apple iPhone 17 Pro Max", fromTop: 0.5)],
+            page: try savedCapture("product-page-special-voucher"))
+
+        _ = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: Waits().time, alarm: Rung().alarm)
+
+        XCTAssertEqual(phone.taps.count, 2)
+        XCTAssertEqual(phone.taps[0].y, 0.5, accuracy: 0.03)
+        XCTAssertTrue(phone.taps.allSatisfy { $0.y < lowestTap })
+    }
+
 // more tests
 }
 

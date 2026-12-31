@@ -20,6 +20,10 @@ private let secondsToScroll = 1.0
 /// looks nothing like a person.
 private let screensToLook = 10
 
+/// Check Out in the cart and Buy with Voucher on a product page sit below this line, as a fraction of the
+/// capture from its top. The bot never taps below it.
+public let lowestTap = 0.8
+
 private func showsCart(_ labels: [Label]) -> Bool {
     labels.contains { $0.text.hasPrefix("Shopping Cart") }
 }
@@ -31,16 +35,18 @@ private func showsProductPage(_ labels: [Label]) -> Bool {
 /// One pass: from the cart to the product page of a target item and back, to see whether it is a match.
 public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm) async throws -> PassResult {
     func read() async throws -> [Label] { try labels(in: try await phone.capture()) }
+    // A name read down by the bottom bar counts as not showing yet, so the cart is scrolled until it is higher up.
+    func name(among seen: [Label]) -> Label? { item.name(among: seen).flatMap { $0.center.y < lowestTap ? $0 : nil } }
 
     let cart = try await read()
     guard showsCart(cart) else { return .notReadable(expected: "the cart") }
-    var found = item.name(among: cart)
+    var found = name(among: cart)
     if found == nil {
         // Not on this screen, so start again from the top of the cart and go down half a screen at a time.
         try await phone.scroll(by: -Double(screensToLook))
         for _ in 0..<(screensToLook * 2) {
             try await time.wait(secondsToScroll)
-            found = item.name(among: try await read())
+            found = name(among: try await read())
             if found != nil { break }
             try await phone.scroll(by: 0.5)
         }
