@@ -164,6 +164,36 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(said, ["iPhone 17 Pro Max is no match: no after-voucher price."])
     }
 
+    func testGetsThePhoneBackWhenAConnectionScreenShowsInTheMiddleOfARun() async throws {
+        let phone = try shopee()
+        phone.drops = (atLook: 12, to: try savedCapture("mirroring-iphone-in-use"))
+        var said: [String] = []
+
+        let stop = try await BotVoucher.run(
+            try config(#"{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 78000}}"#, minutes: 6),
+            on: phone, time: Waits().time, alarm: Rung().alarm, say: { said.append($0) })
+
+        // The Connect button of the real screen was tapped, and the run carried on to its time limit.
+        XCTAssertTrue(phone.taps.contains { abs($0.x - 0.5) < 0.03 && abs($0.y - 0.63) < 0.03 })
+        XCTAssertEqual(said.last, "iPhone 17 Pro Max is no match: ₱81,821 after voucher, special voucher saving ₱1,669.")
+        XCTAssertEqual(stop, .timeIsUp)
+    }
+
+    func testEndsWithTheReasonWhenThePhoneCannotBeGotBack() async throws {
+        let phone = try shopee()
+        phone.inTheWay = try savedCapture("mirroring-iphone-in-use")
+        phone.inTheWayStays = true
+
+        do {
+            _ = try await BotVoucher.run(
+                try config(#"{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 82000}}"#, minutes: 10),
+                on: phone, time: Waits().time, alarm: Rung().alarm, say: { _ in })
+            XCTFail("the run should have ended on the connection screen")
+        } catch {
+            XCTAssertEqual(error as? ConnectError, .notAvailable(.phoneInUse))
+        }
+    }
+
 // more tests
 }
 
