@@ -13,6 +13,7 @@ let usage = """
       inspect [file]   print the text the bot reads and where, on the phone or in a saved capture
       redact <capture> <saved> [--words <text>]... [--area <x,y,width,height>]...
                        save a copy of a capture with the words and areas covered in black
+      run <config>     watch the items in the config's watch list, and ring the alarm on every match
       scroll <screens> scroll the phone by a number of screens, below zero to go back up
       tap <x> <y>      send a tap, as fractions of the mirroring window from 0 to 1 from its top left
     """
@@ -103,6 +104,29 @@ do {
         }
         try save(try redact(try loadCapture(from: capture), words: words, areas: areas), to: saved)
         print("Saved \(saved.path)")
+    case "run":
+        guard arguments.count == 2 else {
+            print(usage)
+            exit(2)
+        }
+        let config = try Config(file: URL(fileURLWithPath: arguments[1]))
+        let alarm = try macAlarm(sound: config.alarmSound.map { URL(fileURLWithPath: $0) })
+        // A sleeping Mac ends the mirroring, so it is kept awake for as long as the run lasts.
+        let awake = ProcessInfo.processInfo.beginActivity(
+            options: [.idleSystemSleepDisabled, .idleDisplaySleepDisabled], reason: "A run is watching the phone")
+        defer { ProcessInfo.processInfo.endActivity(awake) }
+        print("Watching \(config.watchList.map(\.item).joined(separator: ", ")). Press Control and C to stop.")
+        do {
+            let stop = try await run(config, on: MirroringPhone(), time: .real, alarm: alarm) {
+                print("\(Date().formatted(date: .omitted, time: .standard))  \($0)")
+            }
+            print("The run stopped. \(stop.reason)")
+            notify("The run stopped. \(stop.reason)")
+        } catch {
+            // A run that ends on an error is a stop too, and the user may not be looking at the terminal.
+            notify("The run stopped. \(error.localizedDescription)")
+            throw error
+        }
     case "scroll":
         guard arguments.count == 2, let screens = Double(arguments[1]) else {
             print(usage)

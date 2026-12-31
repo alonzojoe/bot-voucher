@@ -6,6 +6,16 @@ public enum Stop: Equatable {
     case noTargetItemFound
     /// The phone did not show the screen named here three times in a row. It may be a verification screen.
     case notReadable(expected: String)
+
+    /// The reason in words, for the terminal and the notification.
+    public var reason: String {
+        switch self {
+        case .timeIsUp: "The time limit was reached."
+        case .noTargetItemFound: "No target item of the watch list was found in the cart."
+        case .notReadable(let expected):
+            "The phone did not show \(expected) three times in a row. If Shopee is asking you to verify, that is yours to answer."
+        }
+    }
 }
 
 public enum RunError: LocalizedError, Equatable {
