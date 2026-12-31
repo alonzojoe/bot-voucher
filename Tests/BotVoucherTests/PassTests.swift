@@ -153,6 +153,16 @@ final class PassTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(phone.taps.first).y, 0.4, accuracy: 0.03)
     }
 
+    func testSaysSoWhenTheBackArrowDidNotBringTheCartBack() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        phone.backWorks = false
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: Waits().time, alarm: Rung().alarm)
+
+        XCTAssertEqual(result, .notReadable(expected: "the cart after going back"))
+    }
+
 // more tests
 }
 
@@ -171,6 +181,8 @@ final class PretendShopee: Phone {
     var onPage = false
     /// A screen that is in the way of Shopee until it is tapped, such as a connection screen.
     var inTheWay: CGImage?
+    /// Whether a tap on the product page goes back to the cart, as the back arrow does.
+    var backWorks = true
     private(set) var taps: [CGPoint] = []
     private(set) var scrolls: [Double] = []
 
@@ -183,7 +195,7 @@ final class PretendShopee: Phone {
 
     func tap(_ point: CGPoint) async throws {
         taps.append(point)
-        if inTheWay != nil { inTheWay = nil } else { onPage.toggle() }
+        if inTheWay != nil { inTheWay = nil } else if !onPage || backWorks { onPage.toggle() }
     }
 
     func scroll(by screens: Double) async throws {

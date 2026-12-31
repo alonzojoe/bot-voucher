@@ -81,6 +81,8 @@ public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm
     } else {
         try await phone.tap(backArrow)
         try await time.wait(secondsToOpen)
+        // The back arrow has no text to aim at, so the way back is confirmed by reading the cart.
+        guard showsCart(try await read()) else { return .notReadable(expected: "the cart after going back") }
     }
     return .verdict(verdict)
 }
