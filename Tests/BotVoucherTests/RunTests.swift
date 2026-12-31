@@ -71,6 +71,21 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(stop, .noTargetItemFound)
     }
 
+    func testStopsAfterThreeScreensInARowItCannotReadWithoutTappingAnyOfThem() async throws {
+        let phone = try shopee()
+        // No real capture of a verification screen exists, so one is drawn.
+        phone.inTheWay = drawnCapture(saying: "Enter the code we sent you")
+        let waits = Waits()
+
+        let stop = try await BotVoucher.run(
+            try config(#"{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 82000}}"#, minutes: 120),
+            on: phone, time: waits.time, alarm: Rung().alarm, say: { _ in })
+
+        XCTAssertEqual(stop, .notReadable(expected: "the cart"))
+        XCTAssertEqual(waits.all.filter { $0 == 60 }.count, 2)
+        XCTAssertEqual(phone.taps, [])
+    }
+
 // more tests
 }
 
