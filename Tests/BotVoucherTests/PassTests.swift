@@ -113,6 +113,19 @@ final class PassTests: XCTestCase {
         XCTAssertEqual(phone.scrolls, [])
     }
 
+    func testAProductPageThatDoesNotNameTheItemIsNotJudged() async throws {
+        // The tap opened some other product, whose price happens to be inside the range.
+        let other = drawnCapture(lines: [("P100 After Voucher", 0.6), ("Some Other Product", 0.7), ("Add to Cart", 0.94)])
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: other)
+        let rung = Rung()
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 82000}"#), on: phone, time: Waits().time, alarm: rung.alarm)
+
+        XCTAssertEqual(result, .notReadable(expected: "the product page of iPhone 17 Pro Max"))
+        XCTAssertEqual(rung.matches, [])
+    }
+
 // more tests
 }
 

@@ -65,7 +65,9 @@ public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm
     // The name is tapped where it was read, since its place in the cart differs from day to day.
     try await phone.tap(name.center)
     try await time.wait(secondsToOpen)
-    guard showsProductPage(try await read()) else {
+    let page = try await read()
+    // The page has to name the item too, so the price of some other product is never taken for its price.
+    guard showsProductPage(page), item.name(among: page) != nil else {
         return .notReadable(expected: "the product page of \(item.item)")
     }
     let verdict = try await verdict(for: item, on: phone, time: time)
