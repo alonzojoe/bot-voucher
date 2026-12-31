@@ -17,6 +17,18 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(stop, .timeIsUp)
         XCTAssertTrue(phone.taps.allSatisfy { $0.y < lowestTap })
     }
+    func testAMatchedItemIsLeftAloneForSixtyMinutesAndCheckedAgainAfter() async throws {
+        let phone = try shopee()
+        let rung = Rung()
+
+        _ = try await BotVoucher.run(
+            try config(#"{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 82000}}"#, minutes: 130),
+            on: phone, time: Waits().time, alarm: rung.alarm, say: { _ in })
+
+        // At the start, after one hour and after two. A special voucher lasts 59 minutes, so none rings twice.
+        XCTAssertEqual(rung.matches, [match, match, match])
+    }
+
 // more tests
 }
 
