@@ -194,7 +194,6 @@ final class RunTests: XCTestCase {
         }
     }
 
-// more tests
 }
 
 /// Shopee with the target item named on the first screen of the cart, and the real product page behind it.
