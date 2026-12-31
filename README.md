@@ -57,7 +57,7 @@ Open Shopee on the cart first. Every item checked prints a line with the time an
 
 - On a match the alarm rings on the Mac until Return is pressed. The item is then left alone for an hour, so the same voucher does not ring twice, and the run carries on with the others.
 - A match is only believed when two reads of the page a moment apart give the same amounts.
-- The bot looks at most ten screens down the cart for an item. Keep watched items near the top.
+- The bot looks at most 10 screens down the cart for a target item. Keep target items near the top.
 - When iPhone Mirroring drops the phone, the run gets it back the way the connect command does.
 - The Mac is kept awake for as long as the run lasts.
 
@@ -130,7 +130,7 @@ A run reads what to watch for from a JSON file. [config.example.json](config.exa
     },
     {
       "item": "MacBook Air",
-      "afterVoucherPrice": { "highest": 80000 }
+      "afterVoucherPrice": { "lowest": 60000, "highest": 80000 }
     }
   ],
   "secondsBetweenPasses": 60,
@@ -143,7 +143,7 @@ A run reads what to watch for from a JSON file. [config.example.json](config.exa
 - `item` is part of the product name. Give enough of it to tell it from its neighbours.
 - `afterVoucherPrice` is required. It is the range, in pesos, that the price marked After Voucher has to be in.
 - `specialVoucherSaving` can be left out. When set, the saving of the special voucher has to be in that range too.
-- A range has a `lowest`, a `highest`, or both.
+- A range has a `lowest`, a `highest`, or both. Give a `lowest` when you can. A case or a sleeve with a similar name costs far less, and a lowest amount keeps it from being a match.
 - `secondsBetweenPasses` is the pace, 60 unless set.
 - `timeLimitMinutes` is how long a run may last, 120 unless set.
 - `alarmSound` is a sound file to ring. Left out, the bot rings its own alarm.

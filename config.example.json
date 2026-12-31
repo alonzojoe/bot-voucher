@@ -7,7 +7,7 @@
     },
     {
       "item": "MacBook Air",
-      "afterVoucherPrice": { "highest": 80000 }
+      "afterVoucherPrice": { "lowest": 60000, "highest": 80000 }
     }
   ],
   "secondsBetweenPasses": 60,
