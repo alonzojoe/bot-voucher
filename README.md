@@ -32,7 +32,7 @@ Build once with `swift build`, then run a command with `swift run bot-voucher <c
 | Command | What it does |
 | --- | --- |
 | `run <config>` | Watches the items in the config's watch list, and rings the alarm on every match. |
-| `check <config> [file]` | Says whether the product page on the phone, or in a saved capture, is a match. |
+| `match <config> [file]` | Says whether the product page on the phone, or in a saved capture, is a match. |
 | `doctor` | Checks everything a run needs, and says how to fix what is wrong. |
 | `capture [file]` | Saves a capture of the phone, to `capture.png` unless a file is named. |
 | `inspect [file]` | Prints the text the bot reads and where it is, on the phone or in a saved capture. |
@@ -52,7 +52,7 @@ Open Shopee on the cart first. Every item checked prints a line with the time an
 
 ```
 23:40:12  iPhone 17 Pro Max is no match: ₱81,821 after voucher, special voucher saving ₱1,669.
-23:41:18  MacBook Air was not found within ten screens of the top of the cart. Move it up, for example by adding it again.
+23:41:18  MacBook Air was not found within 10 screens of the top of the cart. Move it up, for example by adding it again.
 ```
 
 - On a match the alarm rings on the Mac until Return is pressed. The item is then left alone for an hour, so the same voucher does not ring twice, and the run carries on with the others.
@@ -63,12 +63,12 @@ Open Shopee on the cart first. Every item checked prints a line with the time an
 
 A run stops when its time limit is reached, when no target item was found in a whole round, when the phone showed something it could not read three times in a row, or when iPhone Mirroring could not get the phone back. It says why, in the terminal and in a notification. Control and C stops it at any time.
 
-### Check
+### Match
 
-Check reads one product page and says whether it is a match for its target item, which is the first one in the watch list that the page names. It rings the alarm on a match, so it is also the way to hear the alarm before a run.
+Match reads one product page and says whether it is a match for its target item, which is the first one in the watch list that the page names. It rings the alarm on a match, so it is also the way to hear the alarm before a run.
 
 ```sh
-swift run bot-voucher check config.json
+swift run bot-voucher match config.json
 ```
 
 ### Doctor

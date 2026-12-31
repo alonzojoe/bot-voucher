@@ -5,12 +5,12 @@ let usage = """
     usage: bot-voucher <command>
 
       capture [file]   save a capture of the phone, to capture.png unless a file is named
-      check <config> [file]
-                       say whether the product page on the phone, or in a saved capture, is a match
-                       for its target item in the config, and ring the alarm when it is
       connect          get the phone back when iPhone Mirroring shows a connection screen
       doctor           check everything a run needs, and say how to fix what is wrong
       inspect [file]   print the text the bot reads and where, on the phone or in a saved capture
+      match <config> [file]
+                       say whether the product page on the phone, or in a saved capture, is a match
+                       for its target item in the config, and ring the alarm when it is
       redact <capture> <saved> [--words <text>]... [--area <x,y,width,height>]...
                        save a copy of a capture with the words and areas covered in black
       run <config>     watch the items in the config's watch list, and ring the alarm on every match
@@ -26,7 +26,7 @@ do {
         let file = URL(fileURLWithPath: arguments.dropFirst().first ?? "capture.png")
         try save(try await MirroringPhone().capture(), to: file)
         print("Saved \(file.path)")
-    case "check":
+    case "match":
         guard (2...3).contains(arguments.count) else {
             print(usage)
             exit(2)
