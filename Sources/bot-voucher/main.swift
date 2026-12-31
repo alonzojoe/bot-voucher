@@ -44,7 +44,7 @@ do {
         case .match(let match):
             await alarm(match)
         case .noMatch(let price, let saving):
-            let read = [price.map { "an after-voucher price of ₱\($0)" }, saving.map { "a special voucher saving ₱\($0)" }]
+            let read = [price.map { "an after-voucher price of \(inPesos($0))" }, saving.map { "a special voucher saving \(inPesos($0))" }]
                 .compactMap { $0 }.joined(separator: " and ")
             print("\(item.item) is no match. The page shows \(read.isEmpty ? "no after-voucher price" : read).")
         case .readsDiffer:
@@ -72,9 +72,9 @@ do {
             print(String(format: "%.2f %.2f  %@", label.center.x, label.center.y, label.text))
         }
         let page = ProductPage(among: seen)
-        if let price = page.afterVoucherPrice { print("After-voucher price: ₱\(price)") }
+        if let price = page.afterVoucherPrice { print("After-voucher price: \(inPesos(price))") }
         if let saving = page.specialVoucherSaving {
-            print("Special voucher saving: ₱\(saving)" + (page.timeLeft.map { ", ends in \($0)" } ?? ""))
+            print("Special voucher saving: \(inPesos(saving))" + (page.timeLeft.map { ", ends in \($0)" } ?? ""))
         }
     case "redact":
         guard arguments.count >= 5, (arguments.count - 3) % 2 == 0 else {

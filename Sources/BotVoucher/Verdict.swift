@@ -24,7 +24,7 @@ public struct Match: Equatable {
 }
 
 /// An amount the way Shopee writes it, such as ₱81,821.
-func inPesos(_ amount: Int) -> String {
+public func inPesos(_ amount: Int) -> String {
     // A fixed locale, so the line reads the same on every Mac.
     "₱" + amount.formatted(.number.locale(Locale(identifier: "en_PH")))
 }
