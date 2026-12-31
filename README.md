@@ -1,24 +1,28 @@
 # Bot Voucher
 
-A bot for macOS that watches one item in a Shopee cart and claims a voucher for it the moment Shopee offers one.
+A bot for macOS that watches items in a Shopee cart and rings an alarm the moment Shopee offers one at a price the user chose.
 
 It works through iPhone Mirroring. The bot looks at the mirrored phone on the Mac, reads the screen, and taps the way a person would. Nothing is installed on the phone.
 
 ## How it works
 
-The user names a target item that is already in the cart and a target voucher by its text, such as `₱100 off`. The bot then opens the target item from the cart, looks for the target voucher, goes back, and tries again about every 30 seconds. When the voucher shows, the bot claims it and alerts the user.
+Shopee puts a special voucher on a product for 59 minutes at a time. It has no claim button. Shopee applies it by itself, and the product page then shows a lower price marked After Voucher.
+
+The user writes a watch list of target items that are already in the cart, each with the range its after-voucher price has to be in. The bot goes round the list, one item a minute. It finds the item in the cart, opens its product page, reads the price and the saving, and goes back. When the price is inside the range, that is a match. The Mac shows a notification and rings an alarm until the user presses Return, and the product page stays open on the phone.
 
 The words used here are defined in [GLOSSARY.md](GLOSSARY.md).
 
 ## What it will not do
 
+- Buy anything. It never taps Buy with Voucher, Add to Cart or Check Out, and it never taps the bottom bar where they sit.
 - Type a PIN, a password or a code. The user always does that.
-- Get past a verification screen. The bot stops and alerts the user.
+- Get past a verification screen. A screen the bot does not know is never tapped, and after three in a row the run stops and tells the user.
 
 ## Needs
 
 - A Mac on macOS 15 or later and an iPhone on iOS 18 or later, both on one Apple Account
-- iPhone Mirroring connected
+- iPhone Mirroring connected, with its window made larger through View, then Larger
+- The Mac's sound turned on, for the alarm
 - Screen Recording and Accessibility allowed for the terminal
 
 ## Commands
@@ -27,18 +31,49 @@ Build once with `swift build`, then run a command with `swift run bot-voucher <c
 
 | Command | What it does |
 | --- | --- |
+| `run <config>` | Watches the items in the config's watch list, and rings the alarm on every match. |
+| `check <config> [file]` | Says whether the product page on the phone, or in a saved capture, is a match. |
 | `doctor` | Checks everything a run needs, and says how to fix what is wrong. |
 | `capture [file]` | Saves a capture of the phone, to `capture.png` unless a file is named. |
 | `inspect [file]` | Prints the text the bot reads and where it is, on the phone or in a saved capture. |
 | `tap <x> <y>` | Sends a tap to a point in the mirroring window. |
+| `scroll <screens>` | Scrolls the phone by a number of screens, below zero to go back up. |
 | `connect` | Gets the phone back when iPhone Mirroring shows a connection screen. |
 | `redact <capture> <saved> ...` | Saves a copy of a capture with words or areas covered in black. |
 
-A run that watches for the target voucher is not built yet.
+### Run
+
+```sh
+cp config.example.json config.json
+swift run bot-voucher run config.json
+```
+
+Open Shopee on the cart first. Every item checked prints a line with the time and what its page showed.
+
+```
+23:40:12  iPhone 17 Pro Max is no match: ₱81,821 after voucher, special voucher saving ₱1,669.
+23:41:18  MacBook Air was not found within ten screens of the top of the cart. Move it up, for example by adding it again.
+```
+
+- On a match the alarm rings on the Mac until Return is pressed. The item is then left alone for an hour, so the same voucher does not ring twice, and the run carries on with the others.
+- A match is only believed when two reads of the page a moment apart give the same amounts.
+- The bot looks at most ten screens down the cart for an item. Keep watched items near the top.
+- When iPhone Mirroring drops the phone, the run gets it back the way the connect command does.
+- The Mac is kept awake for as long as the run lasts.
+
+A run stops when its time limit is reached, when no target item was found in a whole round, when the phone showed something it could not read three times in a row, or when iPhone Mirroring could not get the phone back. It says why, in the terminal and in a notification. Control and C stops it at any time.
+
+### Check
+
+Check reads one product page and says whether it is a match for its target item, which is the first one in the watch list that the page names. It rings the alarm on a match, so it is also the way to hear the alarm before a run.
+
+```sh
+swift run bot-voucher check config.json
+```
 
 ### Doctor
 
-Run this first when something does not work. It checks that iPhone Mirroring is open, that Screen Recording and Accessibility are allowed, and that no connection screen is showing. It also shows the size of the capture.
+Run this first when something does not work. It checks that iPhone Mirroring is open, that Screen Recording and Accessibility are allowed, that no connection screen is showing, that the capture is wide enough to read prices, and that the Mac's sound is on.
 
 ```
 ok    iPhone Mirroring is open
@@ -46,10 +81,12 @@ ok    Screen Recording is allowed
 ok    Accessibility is allowed
 FAIL  No connection screen is showing
       iPhone Mirroring shows iPhone Not Found. Run the connect command, or bring the phone near and lock it.
-      The capture is 318 by 701 pixels.
+FAIL  The capture is wide enough to read
+      The capture is 318 pixels wide, and prices are misread below 400. In iPhone Mirroring choose View, then Larger.
+ok    The Mac's sound is on
 ```
 
-Every check runs even when one fails, and the command ends with an error if any did. The last check can only say that no connection screen is in the way. It cannot prove the phone itself is showing. When nothing could be captured, that check says so instead, and no size is shown. The size is only shown, never judged.
+Every check runs even when one fails, and the command ends with an error if any did. The connection check can only say that no connection screen is in the way. It cannot prove the phone itself is showing. When nothing could be captured, one check says so instead of those two.
 
 ### Tap
 
@@ -59,7 +96,7 @@ Both numbers are fractions of the mirroring window from 0 to 1, measured from it
 
 iPhone Mirroring drops the phone now and then and shows a connection screen instead. Connect reads that screen and acts on it.
 
-- On Timed Out it taps Connect.
+- On Timed Out, Unlock Your iPhone and iPhone in Use it taps Connect.
 - On iPhone Not Found it taps Try Again.
 - On iPhone Camera in Use, or while the window is still empty, it waits and looks again.
 
@@ -81,29 +118,45 @@ It fails and saves nothing when the words are not on the capture, and it never c
 
 ## The config file
 
-A run will read what to watch for from a JSON file. The two targets are required, and the other two can be left out.
+A run reads what to watch for from a JSON file. [config.example.json](config.example.json) is one to start from. Keep your own as `config.json`, which git ignores.
 
 ```json
 {
-  "targetItem": "Wireless Earbuds",
-  "targetVoucher": "₱100 off",
-  "secondsBetweenPasses": 30,
-  "timeLimitMinutes": 120
+  "watchList": [
+    {
+      "item": "iPhone 17 Pro Max",
+      "afterVoucherPrice": { "lowest": 70000, "highest": 78000 },
+      "specialVoucherSaving": { "lowest": 5000 }
+    },
+    {
+      "item": "MacBook Air",
+      "afterVoucherPrice": { "highest": 80000 }
+    }
+  ],
+  "secondsBetweenPasses": 60,
+  "timeLimitMinutes": 120,
+  "alarmSound": "/Users/me/Music/siren.mp3"
 }
 ```
 
-- `targetItem` is part of the product name of the item in the cart.
-- `targetVoucher` is the text of the voucher to wait for.
-- `secondsBetweenPasses` is the pace, 30 unless set.
+- `watchList` holds the target items, checked in this order.
+- `item` is part of the product name. Give enough of it to tell it from its neighbours.
+- `afterVoucherPrice` is required. It is the range, in pesos, that the price marked After Voucher has to be in.
+- `specialVoucherSaving` can be left out. When set, the saving of the special voucher has to be in that range too.
+- A range has a `lowest`, a `highest`, or both.
+- `secondsBetweenPasses` is the pace, 60 unless set.
 - `timeLimitMinutes` is how long a run may last, 120 unless set.
+- `alarmSound` is a sound file to ring. Left out, the bot rings its own alarm.
+
+A shop voucher range is refused for now, because the bot cannot read shop vouchers yet.
 
 ## Tests
 
-`swift test` runs the tests. They read saved captures through a recorded phone, so no phone is needed.
+`swift test` runs the tests. They read saved captures through a recorded phone, with time and the alarm handed in, so they need no phone, make no sound and do not wait.
 
 ## Plans
 
-Each feature starts with a plan in [docs/specs](docs/specs). The first is [claiming a target voucher](docs/specs/0001-claim-voucher.md).
+Each feature starts with a plan in [docs/specs](docs/specs). The latest is [the watch list](docs/specs/0005-watch-list.md).
 
 ## A warning
 
