@@ -13,7 +13,7 @@ public enum Stop: Equatable {
         case .timeIsUp: "The time limit was reached."
         case .noTargetItemFound: "No target item of the watch list was found in the cart."
         case .notReadable(let expected):
-            "The phone did not show \(expected) three times in a row. If Shopee is asking you to verify, that is yours to answer."
+            "The phone did not show \(expected) \(unreadableScreensToStop) times in a row. If Shopee is asking you to verify, that is yours to answer."
         }
     }
 }
@@ -53,34 +53,27 @@ public func run(
         for item in config.watchList {
             guard time.now() < end else { return .timeIsUp }
             if time.now() >= restsUntil[item.item] ?? .distantPast {
-                let result = try await pass(for: item, on: phone, time: time, alarm: alarm)
                 var notShown: String?
-                switch result {
+                switch try await pass(for: item, on: phone, time: time, alarm: alarm) {
+                case .verdict(.match(let match)):
+                    restsUntil[item.item] = time.now().addingTimeInterval(secondsToRest)
+                    say("Match. \(match.summary) It is left alone for \(Int(secondsToRest / 60)) minutes now.")
+                case .verdict(.noMatch(let price, let saving)):
+                    say(noMatch(item.item, afterVoucherPrice: price, specialVoucherSaving: saving))
                 case .verdict(.readsDiffer):
                     notShown = "the same amounts twice on the product page of \(item.item)"
+                case .notFound:
+                    notFound += 1
+                    say("\(item.item) was not found within \(screensToLook) screens of the top of the cart. Move it up, for example by adding it again.")
                 case .notReadable(let expected):
                     notShown = expected
-                default:
-                    unreadable = 0
                 }
                 if let notShown {
                     unreadable += 1
                     say("The phone did not show \(notShown), so nothing more was tapped.")
                     guard unreadable < unreadableScreensToStop else { return .notReadable(expected: notShown) }
-                }
-                switch result {
-                case .verdict(.match(let match)):
-                    restsUntil[item.item] = time.now().addingTimeInterval(secondsToRest)
-                    say("Match. \(match.summary) It is left alone for an hour now.")
-                case .verdict(.noMatch(let price, let saving)):
-                    let shown = price.map { "\(inPesos($0)) after voucher" } ?? "no after-voucher price"
-                    let off = saving.map { ", special voucher saving \(inPesos($0))" } ?? ""
-                    say("\(item.item) is no match: \(shown)\(off).")
-                case .notFound:
-                    notFound += 1
-                    say("\(item.item) was not found within ten screens of the top of the cart. Move it up, for example by adding it again.")
-                default:
-                    break
+                } else {
+                    unreadable = 0
                 }
             }
             try await time.wait(config.secondsBetweenPasses)
@@ -88,4 +81,11 @@ public func run(
         // With nothing to watch, going on would only scroll the cart for the rest of the time limit.
         if notFound == config.watchList.count { return .noTargetItemFound }
     }
+}
+
+/// What a product page that is no match showed, in one line.
+public func noMatch(_ item: String, afterVoucherPrice: Int?, specialVoucherSaving: Int?) -> String {
+    let price = afterVoucherPrice.map { "\(inPesos($0)) after voucher" } ?? "no after-voucher price"
+    let saving = specialVoucherSaving.map { ", special voucher saving \(inPesos($0))" } ?? ""
+    return "\(item) is no match: \(price)\(saving)."
 }

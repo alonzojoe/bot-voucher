@@ -18,7 +18,7 @@ private let secondsToOpen = 3.0
 private let secondsToScroll = 1.0
 /// How far down the cart a pass looks for a target item. Scrolling a whole cart every minute is slow and
 /// looks nothing like a person.
-private let screensToLook = 10
+let screensToLook = 10
 
 /// Check Out in the cart and Buy with Voucher on a product page sit below this line, as a fraction of the
 /// capture from its top. The bot never taps below it.

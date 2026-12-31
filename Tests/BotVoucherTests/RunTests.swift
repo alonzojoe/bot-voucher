@@ -59,7 +59,7 @@ final class RunTests: XCTestCase {
             on: try shopee(), time: Waits().time, alarm: rung.alarm, say: { said.append($0) })
 
         XCTAssertEqual(
-            said.first, "MacBook Air was not found within ten screens of the top of the cart. Move it up, for example by adding it again.")
+            said.first, "MacBook Air was not found within 10 screens of the top of the cart. Move it up, for example by adding it again.")
         XCTAssertEqual(rung.matches, [match])
     }
 

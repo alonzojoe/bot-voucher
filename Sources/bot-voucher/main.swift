@@ -44,9 +44,7 @@ do {
         case .match(let match):
             await alarm(match)
         case .noMatch(let price, let saving):
-            let read = [price.map { "an after-voucher price of \(inPesos($0))" }, saving.map { "a special voucher saving \(inPesos($0))" }]
-                .compactMap { $0 }.joined(separator: " and ")
-            print("\(item.item) is no match. The page shows \(read.isEmpty ? "no after-voucher price" : read).")
+            print(noMatch(item.item, afterVoucherPrice: price, specialVoucherSaving: saving))
         case .readsDiffer:
             print("Two reads of the page gave different amounts, so nothing is said about \(item.item).")
         }
