@@ -16,16 +16,17 @@ public struct Match: Equatable {
 
     /// One line that a notification can carry.
     public var summary: String {
-        var text = "\(item) is \(pesos(afterVoucherPrice)) after voucher"
-        if let specialVoucherSaving { text += ", saving \(pesos(specialVoucherSaving))" }
+        var text = "\(item) is \(inPesos(afterVoucherPrice)) after voucher"
+        if let specialVoucherSaving { text += ", saving \(inPesos(specialVoucherSaving))" }
         if let timeLeft { text += ", ends in \(timeLeft)" }
         return text + "."
     }
+}
 
-    private func pesos(_ amount: Int) -> String {
-        // A fixed locale, so the line reads the same on every Mac.
-        "₱" + amount.formatted(.number.locale(Locale(identifier: "en_PH")))
-    }
+/// An amount the way Shopee writes it, such as ₱81,821.
+func inPesos(_ amount: Int) -> String {
+    // A fixed locale, so the line reads the same on every Mac.
+    "₱" + amount.formatted(.number.locale(Locale(identifier: "en_PH")))
 }
 
 /// What the bot makes of the product page of a target item.
