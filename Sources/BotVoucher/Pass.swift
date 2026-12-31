@@ -43,6 +43,12 @@ public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm
         try await connect(phone, time: time)
         cart = try await read()
     }
+    // A product page left open, by a match or by the user, is closed first.
+    if showsProductPage(cart) {
+        try await phone.tap(backArrow)
+        try await time.wait(secondsToOpen)
+        cart = try await read()
+    }
     guard showsCart(cart) else { return .notReadable(expected: "the cart") }
     var found = name(among: cart)
     if found == nil {

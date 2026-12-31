@@ -86,6 +86,20 @@ final class PassTests: XCTestCase {
         XCTAssertEqual(phone.taps[0].y, 0.63, accuracy: 0.03)
     }
 
+    func testAProductPageLeftOpenIsClosedBeforeLookingForTheItem() async throws {
+        // A match leaves its page open, and so may the user.
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        phone.onPage = true
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: Waits().time, alarm: Rung().alarm)
+
+        XCTAssertEqual(result, .verdict(.noMatch(afterVoucherPrice: 81_821, specialVoucherSaving: 1_669)))
+        XCTAssertEqual(phone.taps.count, 3)
+        XCTAssertEqual(phone.taps[0].x, 0.08, accuracy: 0.03)
+        XCTAssertEqual(phone.taps[0].y, 0.135, accuracy: 0.03)
+    }
+
 // more tests
 }
 
