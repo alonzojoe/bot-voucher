@@ -31,7 +31,7 @@ public func findings(on phone: Phone) async -> [Check] {
             ),
             Check(
                 "The capture is wide enough to read", passed: capture.width >= narrowestReadableCapture,
-                advice: "The capture is \(capture.width) pixels wide, and prices are misread below \(narrowestReadableCapture). In iPhone Mirroring choose View, then Larger."
+                advice: RunError.captureTooNarrow(capture.width).localizedDescription
             ),
         ]
     } catch {

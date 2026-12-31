@@ -86,6 +86,35 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(phone.taps, [])
     }
 
+    func testRefusesToStartOnACaptureTooNarrowToReadPrices() async throws {
+        // The real cart capture is 318 pixels wide, the size at which a saving was misread.
+        let phone = PretendShopee(cart: [try savedCapture("cart-items-covered")], page: try savedCapture("product-page-special-voucher"))
+
+        do {
+            _ = try await BotVoucher.run(
+                try config(#"{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 82000}}"#, minutes: 10),
+                on: phone, time: Waits().time, alarm: Rung().alarm, say: { _ in })
+            XCTFail("the run should have refused to start")
+        } catch {
+            XCTAssertEqual(error as? RunError, .captureTooNarrow(318))
+        }
+        XCTAssertEqual(phone.taps, [])
+        XCTAssertEqual(phone.scrolls, [])
+    }
+
+    func testGetsThePhoneBackBeforeJudgingTheSizeOfTheCapture() async throws {
+        let phone = try shopee()
+        // This connection screen was captured 318 pixels wide. It is the phone's screen that has to be wide enough.
+        phone.inTheWay = try savedCapture("mirroring-timed-out")
+        let rung = Rung()
+
+        _ = try await BotVoucher.run(
+            try config(#"{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 82000}}"#, minutes: 10),
+            on: phone, time: Waits().time, alarm: rung.alarm, say: { _ in })
+
+        XCTAssertEqual(rung.matches, [match])
+    }
+
 // more tests
 }
 

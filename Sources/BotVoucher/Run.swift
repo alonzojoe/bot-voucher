@@ -8,6 +8,17 @@ public enum Stop: Equatable {
     case notReadable(expected: String)
 }
 
+public enum RunError: LocalizedError, Equatable {
+    case captureTooNarrow(Int)
+
+    public var errorDescription: String? {
+        switch self {
+        case .captureTooNarrow(let width):
+            "The capture is \(width) pixels wide, and prices are misread below \(narrowestReadableCapture). In iPhone Mirroring choose View, then Larger."
+        }
+    }
+}
+
 /// How long a matched item is left alone. A special voucher lasts 59 minutes, so the same one cannot ring twice.
 private let secondsToRest: TimeInterval = 60 * 60
 
@@ -19,6 +30,11 @@ private let unreadableScreensToStop = 3
 public func run(
     _ config: Config, on phone: Phone, time: Time, alarm: Alarm, say: (String) -> Void
 ) async throws -> Stop {
+    // A connection screen is as wide as the window too, but it is the phone's screen that has to be read.
+    try await connect(phone, time: time)
+    let width = try await phone.capture().width
+    guard width >= narrowestReadableCapture else { throw RunError.captureTooNarrow(width) }
+
     let end = time.now().addingTimeInterval(config.timeLimitMinutes * 60)
     var restsUntil: [String: Date] = [:]
     var unreadable = 0
