@@ -35,7 +35,12 @@ public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm
         return .notReadable(expected: "the product page of \(item.item)")
     }
     let verdict = try await verdict(for: item, on: phone, time: time)
-    try await phone.tap(backArrow)
-    try await time.wait(secondsToOpen)
+    if case .match(let match) = verdict {
+        // The page is left open while the alarm rings and after, so the user finds the deal on the screen.
+        await alarm(match)
+    } else {
+        try await phone.tap(backArrow)
+        try await time.wait(secondsToOpen)
+    }
     return .verdict(verdict)
 }

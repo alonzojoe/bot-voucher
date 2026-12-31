@@ -18,6 +18,21 @@ final class PassTests: XCTestCase {
         XCTAssertEqual(phone.taps[1].y, 0.135, accuracy: 0.03)
         XCTAssertEqual(rung.matches, [])
     }
+
+    func testAMatchRingsTheAlarmAndLeavesTheProductPageOpenForTheUser() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        let rung = Rung()
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 82000}"#), on: phone, time: Waits().time, alarm: rung.alarm)
+
+        let match = Match(item: "iPhone 17 Pro Max", afterVoucherPrice: 81_821, specialVoucherSaving: 1_669, timeLeft: "1 Hour")
+        XCTAssertEqual(result, .verdict(.match(match)))
+        XCTAssertEqual(rung.matches, [match])
+        // Only the tap that opened the page. The deal stays on the screen while the alarm rings.
+        XCTAssertEqual(phone.taps.count, 1)
+    }
+// more tests
 }
 
 /// A stand-in for a screen of the cart that names one product. No real capture of the cart with a target
