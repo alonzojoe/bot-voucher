@@ -32,6 +32,14 @@ _Avoid_: Final price, discounted price
 A target item whose after-voucher price and savings are all inside the ranges set for it.
 _Avoid_: Hit, target met
 
+**Verdict**:
+What the bot makes of a target item's product page: a match, no match, or two reads that differ.
+_Avoid_: Result, outcome
+
+**Rest**:
+The hour a target item is left alone after a match, so that one special voucher does not ring twice.
+_Avoid_: Cooldown, snooze
+
 **Alarm**:
 The sound and the notification on the Mac that tell the user about a match, until the user answers.
 _Avoid_: Alert, ping
