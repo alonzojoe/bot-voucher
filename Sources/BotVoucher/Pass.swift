@@ -54,14 +54,15 @@ public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm
     if found == nil {
         // Not on this screen, so start again from the top of the cart and go down half a screen at a time.
         try await phone.scroll(by: -Double(screensToLook))
-        for _ in 0..<(screensToLook * 2) {
+        for step in 0...(screensToLook * 2) {
+            // Every scroll is followed by a look, the last one too.
+            if step > 0 { try await phone.scroll(by: 0.5) }
             try await time.wait(secondsToScroll)
             cart = try await read()
             // Whatever took the place of the cart, a verification screen for one, is not to be scrolled.
             guard showsCart(cart) else { return .notReadable(expected: "the cart") }
             found = name(among: cart)
             if found != nil { break }
-            try await phone.scroll(by: 0.5)
         }
     }
     guard let name = found else { return .notFound }
