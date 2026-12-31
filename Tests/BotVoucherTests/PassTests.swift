@@ -100,6 +100,19 @@ final class PassTests: XCTestCase {
         XCTAssertEqual(phone.taps[0].y, 0.135, accuracy: 0.03)
     }
 
+    func testAScreenTheBotDoesNotKnowSuchAsAVerificationScreenIsNeverTapped() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        // No real capture of a verification screen exists, so one is drawn.
+        phone.inTheWay = drawnCapture(saying: "Enter the code we sent you")
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 82000}"#), on: phone, time: Waits().time, alarm: Rung().alarm)
+
+        XCTAssertEqual(result, .notReadable(expected: "the cart"))
+        XCTAssertEqual(phone.taps, [])
+        XCTAssertEqual(phone.scrolls, [])
+    }
+
 // more tests
 }
 
