@@ -38,7 +38,11 @@ public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm
     // A name read down by the bottom bar counts as not showing yet, so the cart is scrolled until it is higher up.
     func name(among seen: [Label]) -> Label? { item.name(among: seen).flatMap { $0.center.y < lowestTap ? $0 : nil } }
 
-    let cart = try await read()
+    var cart = try await read()
+    if ConnectionScreen(among: cart) != nil {
+        try await connect(phone, time: time)
+        cart = try await read()
+    }
     guard showsCart(cart) else { return .notReadable(expected: "the cart") }
     var found = name(among: cart)
     if found == nil {

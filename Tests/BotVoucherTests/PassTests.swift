@@ -73,6 +73,19 @@ final class PassTests: XCTestCase {
         XCTAssertTrue(phone.taps.allSatisfy { $0.y < lowestTap })
     }
 
+    func testAPassThatMeetsAConnectionScreenGetsThePhoneBackFirst() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        phone.inTheWay = try savedCapture("mirroring-iphone-in-use")
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: Waits().time, alarm: Rung().alarm)
+
+        XCTAssertEqual(result, .verdict(.noMatch(afterVoucherPrice: 81_821, specialVoucherSaving: 1_669)))
+        // The Connect button of the real screen, then the pass as usual.
+        XCTAssertEqual(phone.taps.count, 3)
+        XCTAssertEqual(phone.taps[0].y, 0.63, accuracy: 0.03)
+    }
+
 // more tests
 }
 
@@ -88,7 +101,9 @@ final class PretendShopee: Phone {
     private let cart: [CGImage]
     private let page: CGImage
     private var scrolledTo = 0
-    private var onPage = false
+    var onPage = false
+    /// A screen that is in the way of Shopee until it is tapped, such as a connection screen.
+    var inTheWay: CGImage?
     private(set) var taps: [CGPoint] = []
     private(set) var scrolls: [Double] = []
 
@@ -97,11 +112,11 @@ final class PretendShopee: Phone {
         self.page = page
     }
 
-    func capture() async throws -> CGImage { onPage ? page : cart[scrolledTo] }
+    func capture() async throws -> CGImage { inTheWay ?? (onPage ? page : cart[scrolledTo]) }
 
     func tap(_ point: CGPoint) async throws {
         taps.append(point)
-        onPage.toggle()
+        if inTheWay != nil { inTheWay = nil } else { onPage.toggle() }
     }
 
     func scroll(by screens: Double) async throws {
