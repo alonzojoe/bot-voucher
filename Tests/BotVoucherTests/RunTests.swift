@@ -46,6 +46,31 @@ final class RunTests: XCTestCase {
         XCTAssertTrue(phone.taps.allSatisfy { $0.y < lowestTap })
     }
 
+    func testAnItemThatIsNotFoundIsSkippedWithAWordAndTheOthersAreStillChecked() async throws {
+        let rung = Rung()
+        var said: [String] = []
+
+        _ = try await BotVoucher.run(
+            try config(
+                #"""
+                {"item": "MacBook Air", "afterVoucherPrice": {"highest": 60000}},
+                {"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 82000}}
+                """#, minutes: 3),
+            on: try shopee(), time: Waits().time, alarm: rung.alarm, say: { said.append($0) })
+
+        XCTAssertEqual(
+            said.first, "MacBook Air was not found within ten screens of the top of the cart. Move it up, for example by adding it again.")
+        XCTAssertEqual(rung.matches, [match])
+    }
+
+    func testStopsWhenNoTargetItemWasFoundInAWholeRound() async throws {
+        let stop = try await BotVoucher.run(
+            try config(#"{"item": "MacBook Air", "afterVoucherPrice": {"highest": 60000}}"#, minutes: 120),
+            on: try shopee(), time: Waits().time, alarm: Rung().alarm, say: { _ in })
+
+        XCTAssertEqual(stop, .noTargetItemFound)
+    }
+
 // more tests
 }
 

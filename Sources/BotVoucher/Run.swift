@@ -3,6 +3,7 @@ import Foundation
 /// Why a run ended.
 public enum Stop: Equatable {
     case timeIsUp
+    case noTargetItemFound
 }
 
 /// How long a matched item is left alone. A special voucher lasts 59 minutes, so the same one cannot ring twice.
@@ -16,6 +17,7 @@ public func run(
     let end = time.now().addingTimeInterval(config.timeLimitMinutes * 60)
     var restsUntil: [String: Date] = [:]
     while true {
+        var notFound = 0
         for item in config.watchList {
             guard time.now() < end else { return .timeIsUp }
             if time.now() >= restsUntil[item.item] ?? .distantPast {
@@ -27,11 +29,16 @@ public func run(
                     let shown = price.map { "\(inPesos($0)) after voucher" } ?? "no after-voucher price"
                     let off = saving.map { ", special voucher saving \(inPesos($0))" } ?? ""
                     say("\(item.item) is no match: \(shown)\(off).")
+                case .notFound:
+                    notFound += 1
+                    say("\(item.item) was not found within ten screens of the top of the cart. Move it up, for example by adding it again.")
                 default:
                     break
                 }
             }
             try await time.wait(config.secondsBetweenPasses)
         }
+        // With nothing to watch, going on would only scroll the cart for the rest of the time limit.
+        if notFound == config.watchList.count { return .noTargetItemFound }
     }
 }
