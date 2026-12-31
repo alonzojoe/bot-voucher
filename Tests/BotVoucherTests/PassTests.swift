@@ -140,6 +140,19 @@ final class PassTests: XCTestCase {
         XCTAssertEqual(phone.taps, [])
     }
 
+    func testANameHigherUpIsTappedEvenWhenAShorterOneSitsDownByTheBottomBar() async throws {
+        let cart = drawnCapture(lines: [
+            ("Shopping Cart (3)", 0.15), ("Apple iPhone 17 Pro Max 256GB", 0.4), ("Apple iPhone 17 Pro Max", 0.88),
+        ])
+        let phone = PretendShopee(cart: [cart], page: try savedCapture("product-page-special-voucher"))
+
+        _ = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: Waits().time, alarm: Rung().alarm)
+
+        XCTAssertEqual(phone.scrolls, [])
+        XCTAssertEqual(try XCTUnwrap(phone.taps.first).y, 0.4, accuracy: 0.03)
+    }
+
 // more tests
 }
 

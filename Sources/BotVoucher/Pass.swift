@@ -36,7 +36,7 @@ private func showsProductPage(_ labels: [Label]) -> Bool {
 public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm) async throws -> PassResult {
     func read() async throws -> [Label] { try labels(in: try await phone.capture()) }
     // A name read down by the bottom bar counts as not showing yet, so the cart is scrolled until it is higher up.
-    func name(among seen: [Label]) -> Label? { item.name(among: seen).flatMap { $0.center.y < lowestTap ? $0 : nil } }
+    func name(among seen: [Label]) -> Label? { item.name(among: seen.filter { $0.center.y < lowestTap }) }
 
     var cart = try await read()
     if ConnectionScreen(among: cart) != nil {
