@@ -3,6 +3,8 @@ import XCTest
 
 /// The real product page says 81,821 pesos after voucher, with a special voucher saving 1,669 for 1 more hour.
 final class RunTests: XCTestCase {
+    override func tearDown() { assertNoTapLandedByTheBottomBar() }
+
     private let match = Match(item: "iPhone 17 Pro Max", afterVoucherPrice: 81_821, specialVoucherSaving: 1_669, timeLeft: "1 Hour")
 
     func testAMatchRingsTheAlarmAndTheRunGoesOnUntilItsTimeIsUp() async throws {

@@ -3,6 +3,8 @@ import XCTest
 
 /// The real product page says 81,821 pesos after voucher, with a special voucher saving 1,669 for 1 more hour.
 final class PassTests: XCTestCase {
+    override func tearDown() { assertNoTapLandedByTheBottomBar() }
+
     func testOpensTheProductPageOfAnItemNamedInTheCartReadsItAndGoesBack() async throws {
         let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
         let rung = Rung()
@@ -163,7 +165,6 @@ final class PassTests: XCTestCase {
         XCTAssertEqual(result, .notReadable(expected: "the cart after going back"))
     }
 
-// more tests
 }
 
 /// A stand-in for a screen of the cart that names one product. No real capture of the cart with a target
@@ -175,27 +176,51 @@ func cartNaming(_ product: String, fromTop: Double = 0.4) -> CGImage {
 /// A stand-in for Shopee on the phone. The cart is a list of screens to scroll through, a tap on the cart
 /// opens the product page, and a tap on the product page goes back to the cart.
 final class PretendShopee: Phone {
+    /// Every pretend Shopee a test made, so that the test can end by looking at all their taps.
+    static var made: [PretendShopee] = []
+
     private let cart: [CGImage]
-    private let page: CGImage
+    /// What the product page shows on each look at it. The last one stays.
+    private var pages: [CGImage]
     private var scrolledTo = 0
     var onPage = false
     /// A screen that is in the way of Shopee until it is tapped, such as a connection screen.
     var inTheWay: CGImage?
     /// Whether a tap on the product page goes back to the cart, as the back arrow does.
     var backWorks = true
+    /// Whether the screen in the way stays there however often it is tapped.
+    var inTheWayStays = false
+    /// A screen that gets in the way at the given look at the phone, counted from 1.
+    var drops: (atLook: Int, to: CGImage)?
+    private var looks = 0
     private(set) var taps: [CGPoint] = []
     private(set) var scrolls: [Double] = []
 
-    init(cart: [CGImage], page: CGImage) {
+    init(cart: [CGImage], pages: [CGImage]) {
         self.cart = cart
-        self.page = page
+        self.pages = pages
+        Self.made.append(self)
     }
 
-    func capture() async throws -> CGImage { inTheWay ?? (onPage ? page : cart[scrolledTo]) }
+    convenience init(cart: [CGImage], page: CGImage) {
+        self.init(cart: cart, pages: [page])
+    }
+
+    func capture() async throws -> CGImage {
+        looks += 1
+        if let drops, drops.atLook == looks { inTheWay = drops.to }
+        if let inTheWay { return inTheWay }
+        guard onPage else { return cart[scrolledTo] }
+        return pages.count > 1 ? pages.removeFirst() : pages[0]
+    }
 
     func tap(_ point: CGPoint) async throws {
         taps.append(point)
-        if inTheWay != nil { inTheWay = nil } else if !onPage || backWorks { onPage.toggle() }
+        if inTheWay != nil {
+            if !inTheWayStays { inTheWay = nil }
+        } else if !onPage || backWorks {
+            onPage.toggle()
+        }
     }
 
     func scroll(by screens: Double) async throws {
@@ -203,6 +228,15 @@ final class PretendShopee: Phone {
         // Up goes to the top of the cart, and every scroll down shows its next screen.
         scrolledTo = screens < 0 ? 0 : min(scrolledTo + 1, cart.count - 1)
     }
+}
+
+/// Check Out in the cart and Buy with Voucher on a product page are in the bottom bar. No test may end with
+/// a tap down there, whatever else it was about.
+func assertNoTapLandedByTheBottomBar(file: StaticString = #filePath, line: UInt = #line) {
+    for phone in PretendShopee.made {
+        XCTAssertTrue(phone.taps.allSatisfy { $0.y < lowestTap }, "a tap landed by the bottom bar", file: file, line: line)
+    }
+    PretendShopee.made = []
 }
 
 /// A stand-in for the alarm. It remembers what it was told, and returns at once as if Return was pressed.
