@@ -117,6 +117,25 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(rung.matches, [match])
     }
 
+    func testTwoReadsThatDifferRingNoAlarmAndThePageIsClosed() async throws {
+        // The third look at the page, which is the second read of its amounts, shows another price.
+        let changed = drawnCapture(lines: [("P61,821 After Voucher", 0.6), ("Apple iPhone 17 Pro Max", 0.7), ("Add to Cart", 0.94)])
+        let page = try savedCapture("product-page-special-voucher")
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], pages: [page, page, changed])
+        let rung = Rung()
+        var said: [String] = []
+
+        _ = try await BotVoucher.run(
+            try config(#"{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 82000}}"#, minutes: 1),
+            on: phone, time: Waits().time, alarm: rung.alarm, say: { said.append($0) })
+
+        XCTAssertEqual(rung.matches, [])
+        XCTAssertEqual(
+            said,
+            ["The phone did not show the same amounts twice on the product page of iPhone 17 Pro Max, so iPhone 17 Pro Max is left for the next pass."])
+        XCTAssertEqual(phone.taps.count, 2)
+    }
+
 // more tests
 }
 

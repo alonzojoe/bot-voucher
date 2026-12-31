@@ -70,7 +70,7 @@ public func run(
                 }
                 if let notShown {
                     unreadable += 1
-                    say("The phone did not show \(notShown), so nothing more was tapped.")
+                    say("The phone did not show \(notShown), so \(item.item) is left for the next pass.")
                     guard unreadable < unreadableScreensToStop else { return .notReadable(expected: notShown) }
                 } else {
                     unreadable = 0
