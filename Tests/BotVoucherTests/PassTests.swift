@@ -48,6 +48,17 @@ final class PassTests: XCTestCase {
         XCTAssertEqual(phone.scrolls, [-10, 0.5, 0.5])
     }
 
+    func testAnItemNotNamedWithinTenScreensOfTheTopIsNotFoundAndNothingIsTapped() async throws {
+        let phone = PretendShopee(cart: [try savedCapture("cart-items-covered")], page: try savedCapture("product-page-special-voucher"))
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: Waits().time, alarm: Rung().alarm)
+
+        XCTAssertEqual(result, .notFound)
+        XCTAssertEqual(phone.scrolls.filter { $0 > 0 }.reduce(0, +), 10)
+        XCTAssertEqual(phone.taps, [])
+    }
+
 // more tests
 }
 
