@@ -126,6 +126,20 @@ final class PassTests: XCTestCase {
         XCTAssertEqual(rung.matches, [])
     }
 
+    func testStopsScrollingTheMomentTheCartIsNoLongerShowing() async throws {
+        // Half a screen down, Shopee shows something else. No real capture of a verification screen exists, so one is drawn.
+        let phone = PretendShopee(
+            cart: [try savedCapture("cart-items-covered"), drawnCapture(saying: "Enter the code we sent you")],
+            page: try savedCapture("product-page-special-voucher"))
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 82000}"#), on: phone, time: Waits().time, alarm: Rung().alarm)
+
+        XCTAssertEqual(result, .notReadable(expected: "the cart"))
+        XCTAssertEqual(phone.scrolls, [-10, 0.5])
+        XCTAssertEqual(phone.taps, [])
+    }
+
 // more tests
 }
 
