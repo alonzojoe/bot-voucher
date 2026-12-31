@@ -20,8 +20,11 @@ public struct ProductPage: Equatable {
 /// The first amount of pesos in a text, such as ₱81,821, or ₱1.669K for 1,669.
 /// Vision reads the peso sign as the sign or as a letter P.
 func pesos(in text: String) -> Int? {
-    guard let found = text.firstMatch(of: #/[₱P] ?([0-9][0-9,]*(?:\.[0-9]+)?)(K)?/#),
-        let amount = Decimal(string: String(found.1.replacing(",", with: "")))
-    else { return nil }
+    guard let found = text.firstMatch(of: #/[₱P] ?([0-9][0-9,]*(?:\.[0-9]+)?)(K)?/#) else { return nil }
+    var digits = String(found.1.replacing(",", with: ""))
+    // Shopee writes centavos with two digits. A dot before exactly three is a thousands comma read wrongly,
+    // and taking it for a decimal point would turn 81,821 pesos into 81.
+    if found.2 == nil, digits.wholeMatch(of: #/[0-9]+\.[0-9]{3}/#) != nil { digits.replace(".", with: "") }
+    guard let amount = Decimal(string: digits) else { return nil }
     return NSDecimalNumber(decimal: found.2 == nil ? amount : amount * 1000).intValue
 }

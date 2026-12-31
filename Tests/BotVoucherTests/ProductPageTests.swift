@@ -42,4 +42,11 @@ final class ProductPageTests: XCTestCase {
             XCTAssertEqual(ProductPage(among: seen).afterVoucherPrice, 1_500, seen.map(\.text).joined())
         }
     }
+
+    func testAThousandsCommaThatComesOutAsADotDoesNotShrinkThePrice() throws {
+        // Read as 81 pesos, this would be a match for any range with only a highest amount.
+        let page = ProductPage(among: try labels(in: drawnCapture(saying: "P81.821 After Voucher")))
+
+        XCTAssertEqual(page.afterVoucherPrice, 81_821)
+    }
 }
