@@ -19,9 +19,16 @@ public func run(
         for item in config.watchList {
             guard time.now() < end else { return .timeIsUp }
             if time.now() >= restsUntil[item.item] ?? .distantPast {
-                let result = try await pass(for: item, on: phone, time: time, alarm: alarm)
-                if case .verdict(.match) = result {
+                switch try await pass(for: item, on: phone, time: time, alarm: alarm) {
+                case .verdict(.match(let match)):
                     restsUntil[item.item] = time.now().addingTimeInterval(secondsToRest)
+                    say("Match. \(match.summary) It is left alone for an hour now.")
+                case .verdict(.noMatch(let price, let saving)):
+                    let shown = price.map { "\(inPesos($0)) after voucher" } ?? "no after-voucher price"
+                    let off = saving.map { ", special voucher saving \(inPesos($0))" } ?? ""
+                    say("\(item.item) is no match: \(shown)\(off).")
+                default:
+                    break
                 }
             }
             try await time.wait(config.secondsBetweenPasses)

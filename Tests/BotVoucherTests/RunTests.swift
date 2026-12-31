@@ -29,6 +29,23 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(rung.matches, [match, match, match])
     }
 
+    func testChecksAnItemThatIsNoMatchOnceAMinuteAndSaysWhatThePageShows() async throws {
+        let phone = try shopee()
+        let rung = Rung()
+        let waits = Waits()
+        var said: [String] = []
+
+        _ = try await BotVoucher.run(
+            try config(#"{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 78000}}"#, minutes: 5),
+            on: phone, time: waits.time, alarm: rung.alarm, say: { said.append($0) })
+
+        XCTAssertEqual(rung.matches, [])
+        XCTAssertEqual(waits.all.filter { $0 == 60 }.count, 5)
+        XCTAssertEqual(
+            said, Array(repeating: "iPhone 17 Pro Max is no match: ₱81,821 after voucher, special voucher saving ₱1,669.", count: 5))
+        XCTAssertTrue(phone.taps.allSatisfy { $0.y < lowestTap })
+    }
+
 // more tests
 }
 
