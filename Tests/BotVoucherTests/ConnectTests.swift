@@ -109,14 +109,23 @@ final class Waits {
     }
 }
 
-/// A stand-in for a capture that does not exist yet: plain text on white, the size of the mirroring window.
+/// A stand-in for a capture that does not exist yet: plain text on white, the size of the mirroring window
+/// after View, Larger.
 func drawnCapture(saying text: String) -> CGImage {
-    let image = NSImage(size: CGSize(width: 318, height: 701), flipped: false) { area in
+    drawnCapture(lines: [(text, 0.5)])
+}
+
+/// The same with several lines, each at a fraction of the height from the top.
+func drawnCapture(lines: [(text: String, fromTop: Double)]) -> CGImage {
+    let size = CGSize(width: 410, height: 898)
+    let image = NSImage(size: size, flipped: false) { area in
         NSColor.white.setFill()
         area.fill()
-        (text as NSString).draw(
-            at: CGPoint(x: 60, y: 350),
-            withAttributes: [.font: NSFont.systemFont(ofSize: 20), .foregroundColor: NSColor.black])
+        for line in lines {
+            (line.text as NSString).draw(
+                at: CGPoint(x: 60, y: size.height * (1 - line.fromTop) - 12),
+                withAttributes: [.font: NSFont.systemFont(ofSize: 20), .foregroundColor: NSColor.black])
+        }
         return true
     }
     return image.cgImage(forProposedRect: nil, context: nil, hints: nil)!

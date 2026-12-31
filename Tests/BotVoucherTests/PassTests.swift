@@ -1,0 +1,62 @@
+import BotVoucher
+import XCTest
+
+/// The real product page says 81,821 pesos after voucher, with a special voucher saving 1,669 for 1 more hour.
+final class PassTests: XCTestCase {
+    func testOpensTheProductPageOfAnItemNamedInTheCartReadsItAndGoesBack() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        let rung = Rung()
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: Waits().time, alarm: rung.alarm)
+
+        XCTAssertEqual(result, .verdict(.noMatch(afterVoucherPrice: 81_821, specialVoucherSaving: 1_669)))
+        XCTAssertEqual(phone.taps.count, 2)
+        // First the name of the item where it was read, then the back arrow at the top left of the page.
+        XCTAssertEqual(phone.taps[0].y, 0.4, accuracy: 0.03)
+        XCTAssertEqual(phone.taps[1].x, 0.08, accuracy: 0.03)
+        XCTAssertEqual(phone.taps[1].y, 0.135, accuracy: 0.03)
+        XCTAssertEqual(rung.matches, [])
+    }
+}
+
+/// A stand-in for a screen of the cart that names one product. No real capture of the cart with a target
+/// item on it exists yet.
+func cartNaming(_ product: String, fromTop: Double = 0.4) -> CGImage {
+    drawnCapture(lines: [("Shopping Cart (3)", 0.15), (product, fromTop), ("Check Out (0)", 0.92)])
+}
+
+/// A stand-in for Shopee on the phone. The cart is a list of screens to scroll through, a tap on the cart
+/// opens the product page, and a tap on the product page goes back to the cart.
+final class PretendShopee: Phone {
+    private let cart: [CGImage]
+    private let page: CGImage
+    private var scrolledTo = 0
+    private var onPage = false
+    private(set) var taps: [CGPoint] = []
+    private(set) var scrolls: [Double] = []
+
+    init(cart: [CGImage], page: CGImage) {
+        self.cart = cart
+        self.page = page
+    }
+
+    func capture() async throws -> CGImage { onPage ? page : cart[scrolledTo] }
+
+    func tap(_ point: CGPoint) async throws {
+        taps.append(point)
+        onPage.toggle()
+    }
+
+    func scroll(by screens: Double) async throws {
+        scrolls.append(screens)
+        // Up goes to the top of the cart, and every scroll down shows its next screen.
+        scrolledTo = screens < 0 ? 0 : min(scrolledTo + 1, cart.count - 1)
+    }
+}
+
+/// A stand-in for the alarm. It remembers what it was told, and returns at once as if Return was pressed.
+final class Rung {
+    private(set) var matches: [Match] = []
+    var alarm: Alarm { { self.matches.append($0) } }
+}
