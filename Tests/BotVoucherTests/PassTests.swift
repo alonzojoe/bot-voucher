@@ -32,6 +32,22 @@ final class PassTests: XCTestCase {
         // Only the tap that opened the page. The deal stays on the screen while the alarm rings.
         XCTAssertEqual(phone.taps.count, 1)
     }
+    func testScrollsDownTheCartUntilTheItemIsNamed() async throws {
+        // The first two screens are the real cart with its products covered, so the item is not named on them.
+        let phone = PretendShopee(
+            cart: [
+                try savedCapture("cart-items-covered"), try savedCapture("cart-items-covered"),
+                cartNaming("Apple iPhone 17 Pro Max"),
+            ], page: try savedCapture("product-page-special-voucher"))
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: Waits().time, alarm: Rung().alarm)
+
+        XCTAssertEqual(result, .verdict(.noMatch(afterVoucherPrice: 81_821, specialVoucherSaving: 1_669)))
+        // Up to the top of the cart first, then down half a screen at a time.
+        XCTAssertEqual(phone.scrolls, [-10, 0.5, 0.5])
+    }
+
 // more tests
 }
 

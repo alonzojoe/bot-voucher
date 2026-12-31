@@ -5,14 +5,20 @@ import Foundation
 public enum PassResult: Equatable {
     /// The product page of the target item was opened and read.
     case verdict(Verdict)
+    /// The target item is not named within ten screens of the top of the cart.
+    case notFound
     /// The phone did not show the screen named here, so nothing more was tapped.
     case notReadable(expected: String)
 }
 
 /// The back arrow of a product page has no text to find it by. This is where it sat on a real capture.
 private let backArrow = CGPoint(x: 0.08, y: 0.135)
-/// A guess until a real pass has been timed.
+/// Guesses until a real pass has been timed.
 private let secondsToOpen = 3.0
+private let secondsToScroll = 1.0
+/// How far down the cart a pass looks for a target item. Scrolling a whole cart every minute is slow and
+/// looks nothing like a person.
+private let screensToLook = 10
 
 private func showsCart(_ labels: [Label]) -> Bool {
     labels.contains { $0.text.hasPrefix("Shopping Cart") }
@@ -27,7 +33,19 @@ public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm
     func read() async throws -> [Label] { try labels(in: try await phone.capture()) }
 
     let cart = try await read()
-    guard showsCart(cart), let name = item.name(among: cart) else { return .notReadable(expected: "the cart") }
+    guard showsCart(cart) else { return .notReadable(expected: "the cart") }
+    var found = item.name(among: cart)
+    if found == nil {
+        // Not on this screen, so start again from the top of the cart and go down half a screen at a time.
+        try await phone.scroll(by: -Double(screensToLook))
+        for _ in 0..<(screensToLook * 2) {
+            try await time.wait(secondsToScroll)
+            found = item.name(among: try await read())
+            if found != nil { break }
+            try await phone.scroll(by: 0.5)
+        }
+    }
+    guard let name = found else { return .notFound }
     // The name is tapped where it was read, since its place in the cart differs from day to day.
     try await phone.tap(name.center)
     try await time.wait(secondsToOpen)
