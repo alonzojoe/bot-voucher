@@ -136,6 +136,34 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(phone.taps.count, 2)
     }
 
+    func testASavingOutsideItsRangeRingsNoAlarmInARun() async throws {
+        let rung = Rung()
+        var said: [String] = []
+
+        _ = try await BotVoucher.run(
+            try config(
+                #"{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 82000}, "specialVoucherSaving": {"lowest": 5000}}"#,
+                minutes: 1),
+            on: try shopee(), time: Waits().time, alarm: rung.alarm, say: { said.append($0) })
+
+        XCTAssertEqual(rung.matches, [])
+        XCTAssertEqual(said, ["iPhone 17 Pro Max is no match: ₱81,821 after voucher, special voucher saving ₱1,669."])
+    }
+
+    func testAPageWithNoAfterVoucherPriceRingsNoAlarmInARun() async throws {
+        let plain = drawnCapture(lines: [("P83,490", 0.6), ("Apple iPhone 17 Pro Max", 0.7), ("Add to Cart", 0.94)])
+        let rung = Rung()
+        var said: [String] = []
+
+        _ = try await BotVoucher.run(
+            try config(#"{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 90000}}"#, minutes: 1),
+            on: PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: plain), time: Waits().time,
+            alarm: rung.alarm, say: { said.append($0) })
+
+        XCTAssertEqual(rung.matches, [])
+        XCTAssertEqual(said, ["iPhone 17 Pro Max is no match: no after-voucher price."])
+    }
+
 // more tests
 }
 
