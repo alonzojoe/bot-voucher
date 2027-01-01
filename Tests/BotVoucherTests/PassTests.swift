@@ -314,7 +314,6 @@ final class PretendShopee: Phone {
     /// A screen that gets in the way at the given look at the phone, counted from 1.
     var drops: (atLook: Int, to: CGImage)?
     private var looks = 0
-    var looksSoFar: Int { looks }
     private(set) var taps: [CGPoint] = []
     private(set) var scrolls: [Double] = []
 
