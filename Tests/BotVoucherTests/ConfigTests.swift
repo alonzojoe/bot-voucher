@@ -122,6 +122,14 @@ final class ConfigTests: XCTestCase {
         XCTAssertNil(try Config(json: "{\(watchList)}").startTime)
     }
 
+    func testRefusesAStartTimeThatIsNotATimeOfDay() {
+        for text in ["soon", "25:00", "12:60", "12", "12:30:99", "12:30:", "1:2:3:4", "-1:30"] {
+            XCTAssertThrowsError(try Config(json: "{\(watchList), \"startTime\": \"\(text)\"}"), text) {
+                XCTAssertEqual($0 as? ConfigError, .notATimeOfDay(text))
+            }
+        }
+    }
+
     func testRefusesAPaceOrTimeLimitOfZeroOrLess() {
         let impatient = [
             "{\(watchList), \"secondsBetweenPasses\": 0}": ConfigError.notAboveZero("seconds between passes"),
