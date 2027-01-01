@@ -21,9 +21,10 @@ public struct TimeOfDay: Equatable {
         self.init(hour: hour, minute: minute, second: second)
     }
 
-    /// The next moment this time of day comes.
+    /// The next moment this time of day comes. One that has passed today comes tomorrow.
     public func next(after now: Date, on calendar: Calendar) -> Date {
-        let today = calendar.date(bySettingHour: hour, minute: minute, second: second, of: now) ?? now
-        return today
+        // The calendar finds the next time the clock shows this, today or tomorrow, also across a change of the clocks.
+        calendar.nextDate(
+            after: now, matching: DateComponents(hour: hour, minute: minute, second: second), matchingPolicy: .nextTime) ?? now
     }
 }
