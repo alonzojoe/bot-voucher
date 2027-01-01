@@ -86,6 +86,8 @@ public struct Config: Decodable, Equatable {
     public let alarmSound: String?
     /// The file the run log is kept in.
     public let runLog: String
+    /// The time of day a run waits for before it starts watching. Without one it starts at once.
+    public let startTime: TimeOfDay?
 
     public init(json: String) throws {
         self = try JSONDecoder().decode(Config.self, from: Data(json.utf8))
@@ -103,12 +105,13 @@ public struct Config: Decodable, Equatable {
         timeLimitMinutes = try values.decodeIfPresent(Double.self, forKey: .timeLimitMinutes) ?? 120
         alarmSound = try values.decodeIfPresent(String.self, forKey: .alarmSound)
         runLog = try values.decodeIfPresent(String.self, forKey: .runLog) ?? defaultRunLog
+        startTime = try values.decodeIfPresent(String.self, forKey: .startTime).flatMap { TimeOfDay($0) }
         // A pace of zero would open product pages over and over without a pause.
         guard secondsBetweenPasses > 0 else { throw ConfigError.notAboveZero("seconds between passes") }
         guard timeLimitMinutes > 0 else { throw ConfigError.notAboveZero("time limit") }
     }
 
     private enum CodingKeys: String, CodingKey {
-        case watchList, secondsBetweenPasses, timeLimitMinutes, alarmSound, runLog
+        case watchList, secondsBetweenPasses, timeLimitMinutes, alarmSound, runLog, startTime
     }
 }

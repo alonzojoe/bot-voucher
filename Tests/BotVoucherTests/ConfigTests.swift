@@ -110,6 +110,18 @@ final class ConfigTests: XCTestCase {
         XCTAssertEqual(unnamed.runLog, "bot-voucher.log")
     }
 
+    func testReadsAStartTimeWithOrWithoutSeconds() throws {
+        let short = try Config(json: "{\(watchList), \"startTime\": \"23:59\"}")
+        let long = try Config(json: "{\(watchList), \"startTime\": \"00:05:30\"}")
+
+        XCTAssertEqual(short.startTime, TimeOfDay(hour: 23, minute: 59, second: 0))
+        XCTAssertEqual(long.startTime, TimeOfDay(hour: 0, minute: 5, second: 30))
+    }
+
+    func testAConfigWithoutAStartTimeStartsAtOnce() throws {
+        XCTAssertNil(try Config(json: "{\(watchList)}").startTime)
+    }
+
     func testRefusesAPaceOrTimeLimitOfZeroOrLess() {
         let impatient = [
             "{\(watchList), \"secondsBetweenPasses\": 0}": ConfigError.notAboveZero("seconds between passes"),
