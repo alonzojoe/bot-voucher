@@ -228,6 +228,84 @@ extension RunTests {
     }
 }
 
+extension RunTests {
+    func testAPhoneThatIsNotThereIsFoundBeforeTheWaitForTheStartTimeAndNotAfterIt() async throws {
+        let waits = Waits()
+        var said: [String] = []
+
+        do {
+            _ = try await BotVoucher.run(
+                try Config(json: #"{"watchList": [{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 78000}}], "startTime": "00:30"}"#),
+                on: ClosedPhone(), time: waits.time, alarm: Rung().alarm, say: { said.append($0) })
+            XCTFail("The run started without a phone")
+        } catch {
+            XCTAssertEqual(error as? PhoneError, .mirroringNotOpen)
+        }
+
+        // Found after the wait, the user would learn at the start time that nothing was watching.
+        XCTAssertEqual(waits.all, [])
+        XCTAssertEqual(said, [])
+    }
+
+    func testAStartTimeThatComesWhileThePhoneIsGotBackDoesNotBecomeTomorrow() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        phone.inTheWay = try savedCapture("mirroring-iphone-in-use")
+        let waits = Waits()
+        var said: [String] = []
+
+        // The test clock starts at midnight. Getting the phone back takes 8 seconds, which is past the start time.
+        _ = try await BotVoucher.run(
+            try Config(
+                json: #"""
+                    {"watchList": [{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 78000}}],
+                     "startTime": "00:00:05", "timeLimitMinutes": 1}
+                    """#),
+            on: phone, time: waits.time, alarm: Rung().alarm, say: { said.append($0) })
+
+        XCTAssertFalse(said.contains { $0.hasPrefix("Waiting until") }, "\(said)")
+        XCTAssertEqual(said.filter { $0.contains("is no match") }.count, 1)
+    }
+
+    func testSaysAStartTimeThatIsFarOffInHoursAndMinutes() async throws {
+        var said: [String] = []
+
+        _ = try await BotVoucher.run(
+            try Config(
+                json: #"""
+                    {"watchList": [{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 78000}}],
+                     "startTime": "01:01", "timeLimitMinutes": 1}
+                    """#),
+            on: PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher")),
+            time: Waits().time, alarm: Rung().alarm, say: { said.append($0) })
+
+        XCTAssertEqual(said.first, "Waiting until 01:01:00 to start watching, which is in 1 hour and 1 minute.")
+    }
+
+    func testWaitsForItsStartTimeBeforeItStartsWatchingAndCountsItsTimeLimitFromThere() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        let waits = Waits()
+        var said: [String] = []
+
+        let stop = try await BotVoucher.run(
+            try Config(
+                json: #"""
+                    {"watchList": [{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 78000}}],
+                     "startTime": "00:30", "timeLimitMinutes": 2}
+                    """#),
+            on: phone, time: waits.time, alarm: Rung().alarm,
+            say: { said.append($0) })
+
+        // The test clock starts at midnight, so half past is 30 minutes away.
+        XCTAssertEqual(said.first, "Waiting until 00:30:00 to start watching, which is in 30 minutes.")
+        // A minute at a time, so that the clock is read again all through the wait.
+        XCTAssertEqual(Array(waits.all.prefix(31)).filter { $0 == 60 }.count, 30)
+        XCTAssertEqual(said[1], "The start time has come.")
+        // Two passes fit in the two minutes after the start time. Counted from midnight, none would.
+        XCTAssertEqual(said.filter { $0.contains("is no match") }.count, 2)
+        XCTAssertEqual(stop, .timeIsUp)
+    }
+}
+
 /// Shopee with the target item named on the first screen of the cart, and the real product page behind it.
 private func shopee() throws -> PretendShopee {
     PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))

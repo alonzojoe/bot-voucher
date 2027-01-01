@@ -6,6 +6,7 @@ public enum ConfigError: LocalizedError, Equatable {
     case emptyRange
     case lowestAboveHighest(lowest: Int, highest: Int)
     case shopVoucherNotReadable
+    case notATimeOfDay(String)
 
     public var errorDescription: String? {
         switch self {
@@ -14,6 +15,8 @@ public enum ConfigError: LocalizedError, Equatable {
         case .emptyRange: "A range in the config has no lowest and no highest amount. Give at least one."
         case .lowestAboveHighest(let lowest, let highest):
             "A range in the config has its lowest amount, \(lowest), above its highest, \(highest)."
+        case .notATimeOfDay(let text):
+            "The start time \(text) in the config is not a time of day. Write it in 24 hour form with two digits for each part, such as 23:59 or 07:05:30."
         case .shopVoucherNotReadable:
             "The bot cannot read shop vouchers yet, so it cannot watch for a shop voucher saving. Take that range out of the config."
         }
@@ -86,6 +89,8 @@ public struct Config: Decodable, Equatable {
     public let alarmSound: String?
     /// The file the run log is kept in.
     public let runLog: String
+    /// The time of day a run waits for before it starts watching. Without one it starts at once.
+    public let startTime: TimeOfDay?
 
     public init(json: String) throws {
         self = try JSONDecoder().decode(Config.self, from: Data(json.utf8))
@@ -103,12 +108,18 @@ public struct Config: Decodable, Equatable {
         timeLimitMinutes = try values.decodeIfPresent(Double.self, forKey: .timeLimitMinutes) ?? 120
         alarmSound = try values.decodeIfPresent(String.self, forKey: .alarmSound)
         runLog = try values.decodeIfPresent(String.self, forKey: .runLog) ?? defaultRunLog
+        // A start time that cannot be read is refused here. Read as none, the run would start at once
+        // and be over before the time the user meant.
+        startTime = try values.decodeIfPresent(String.self, forKey: .startTime).map { text in
+            guard let time = TimeOfDay(text) else { throw ConfigError.notATimeOfDay(text) }
+            return time
+        }
         // A pace of zero would open product pages over and over without a pause.
         guard secondsBetweenPasses > 0 else { throw ConfigError.notAboveZero("seconds between passes") }
         guard timeLimitMinutes > 0 else { throw ConfigError.notAboveZero("time limit") }
     }
 
     private enum CodingKeys: String, CodingKey {
-        case watchList, secondsBetweenPasses, timeLimitMinutes, alarmSound, runLog
+        case watchList, secondsBetweenPasses, timeLimitMinutes, alarmSound, runLog, startTime
     }
 }

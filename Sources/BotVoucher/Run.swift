@@ -40,10 +40,25 @@ private let unreadableScreensToStop = 3
 public func run(
     _ config: Config, on phone: Phone, time: Time, alarm: Alarm, say: (String) -> Void
 ) async throws -> Stop {
+    // Worked out the moment the run is started. Worked out after the phone is got back, which can take half a
+    // minute, a start time that is seconds away could have passed and be taken to mean tomorrow.
+    let start = config.startTime.map { $0.next(after: time.now(), on: time.calendar) }
+
     // A connection screen is as wide as the window too, but it is the phone's screen that has to be read.
     try await connect(phone, time: time, say: say)
     let width = try await phone.capture().width
     guard width >= narrowestReadableCapture else { throw RunError.captureTooNarrow(width) }
+
+    if let startTime = config.startTime, let start, time.now() < start {
+        // The phone is looked for before the wait, so that a phone that is not there is found now and not at
+        // the start time. One that drops during the wait is got back by the first pass.
+        say("Waiting until \(startTime) to start watching, which is in \(inHoursAndMinutes(start.timeIntervalSince(time.now()))).")
+        // A minute at a time, reading the clock again each time. One long wait would not notice a clock that
+        // was set, and after a night with the lid closed nothing would say how late the run is.
+        while time.now() < start { try await time.wait(min(start.timeIntervalSince(time.now()), 60)) }
+        // Its time in the run log shows whether the run started on time.
+        say("The start time has come.")
+    }
 
     let end = time.now().addingTimeInterval(config.timeLimitMinutes * 60)
     var restsUntil: [String: Date] = [:]
@@ -95,4 +110,12 @@ public func noMatch(_ item: String, afterVoucherPrice: Int?, specialVoucherSavin
     let price = afterVoucherPrice.map { "\(inPesos($0)) after voucher" } ?? "no after-voucher price"
     let saving = specialVoucherSaving.map { ", special voucher saving \(inPesos($0))" } ?? ""
     return "\(item) is no match: \(price)\(saving)."
+}
+
+/// How long a wait is, as a person would say it. Part of a minute counts as a whole one.
+func inHoursAndMinutes(_ seconds: TimeInterval) -> String {
+    let minutes = Int((seconds / 60).rounded(.up))
+    func counted(_ count: Int, _ unit: String) -> String { "\(count) \(unit)\(count == 1 ? "" : "s")" }
+    return [(minutes / 60, "hour"), (minutes % 60, "minute")].filter { $0.0 > 0 }.map { counted($0.0, $0.1) }
+        .joined(separator: " and ")
 }
