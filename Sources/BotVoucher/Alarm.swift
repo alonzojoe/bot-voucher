@@ -19,7 +19,8 @@ private let secondsToRingUnanswered = 60.0
 /// The real alarm. It rings on the Mac until the user presses Return, and never touches the phone.
 /// It rings the sound file when one is given, and the bot's own alarm sound otherwise.
 /// A file that cannot be played is refused here, so it is found before a run and not at the first match.
-public func macAlarm(sound file: URL?) throws -> Alarm {
+/// A sound that does not start is said, so that it is in the run log and not only on a screen nobody watches.
+public func macAlarm(sound file: URL?, say: @escaping (String) -> Void = { print($0) }) throws -> Alarm {
     guard let sound = file.map({ NSSound(contentsOf: $0, byReference: true) }) ?? NSSound(data: siren()) else {
         throw AlarmError.soundNotPlayable(file?.path ?? "of the bot")
     }
@@ -27,8 +28,8 @@ public func macAlarm(sound file: URL?) throws -> Alarm {
     return { match in
         notify(match.summary)
         // A silent alarm must not pass for a ringing one.
-        let ringing = sound.play()
-        print("\(match.summary)\n\(ringing ? "" : "The alarm sound could not be played. ")Press Return to stop the alarm.")
+        if !sound.play() { say("The alarm sound could not be played for \(match.item).") }
+        print("Press Return to stop the alarm.")
         // A Return pressed earlier in the run is thrown away, so it cannot silence this alarm before it is heard.
         tcflush(STDIN_FILENO, TCIFLUSH)
         // Reading the keyboard blocks, so it is kept off the thread the rest of the bot runs on.
