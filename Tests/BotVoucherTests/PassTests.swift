@@ -167,6 +167,20 @@ final class PassTests: XCTestCase {
 
 }
 
+extension PassTests {
+    func testGoesOnTheMomentTheCartIsBackInsteadOfWaitingAFixedTime() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        let waits = Waits()
+
+        _ = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: waits.time, alarm: Rung().alarm)
+
+        // Half a second until the page shows, 2.5 for its amounts, and half a second until the cart is back.
+        // With fixed waits this was 6.
+        XCTAssertEqual(waits.all.reduce(0, +), 3.5)
+    }
+}
+
 /// A stand-in for a screen of the cart that names one product. No real capture of the cart with a target
 /// item on it exists yet.
 func cartNaming(_ product: String, fromTop: Double = 0.4) -> CGImage {
@@ -190,6 +204,10 @@ final class PretendShopee: Phone {
     var backWorks = true
     /// Whether the screen in the way stays there however often it is tapped.
     var inTheWayStays = false
+    /// How many looks a screen stays as it was after a tap changed it, as on a slow phone.
+    var slowBy = 0
+    private var lagging: (screen: CGImage, looks: Int)?
+    private var lastShown: CGImage?
     /// A screen that gets in the way at the given look at the phone, counted from 1.
     var drops: (atLook: Int, to: CGImage)?
     private var looks = 0
@@ -210,8 +228,13 @@ final class PretendShopee: Phone {
         looks += 1
         if let drops, drops.atLook == looks { inTheWay = drops.to }
         if let inTheWay { return inTheWay }
-        guard onPage else { return cart[scrolledTo] }
-        return pages.count > 1 ? pages.removeFirst() : pages[0]
+        if let still = lagging {
+            lagging = still.looks > 1 ? (still.screen, still.looks - 1) : nil
+            return still.screen
+        }
+        let shown = onPage ? (pages.count > 1 ? pages.removeFirst() : pages[0]) : cart[scrolledTo]
+        lastShown = shown
+        return shown
     }
 
     func tap(_ point: CGPoint) async throws {
@@ -220,13 +243,14 @@ final class PretendShopee: Phone {
             if !inTheWayStays { inTheWay = nil }
         } else if !onPage || backWorks {
             onPage.toggle()
+            if slowBy > 0, let lastShown { lagging = (lastShown, slowBy) }
         }
     }
 
     func scroll(by screens: Double) async throws {
         scrolls.append(screens)
-        // Up goes to the top of the cart, and every scroll down shows its next screen.
-        scrolledTo = screens < 0 ? 0 : min(scrolledTo + 1, cart.count - 1)
+        // Up goes to the top of the cart, and every half screen down shows its next screen.
+        scrolledTo = screens < 0 ? 0 : min(scrolledTo + Int((screens / 0.5).rounded()), cart.count - 1)
     }
 }
 

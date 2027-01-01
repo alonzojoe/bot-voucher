@@ -14,7 +14,11 @@ public enum PassResult: Equatable {
 /// The back arrow of a product page has no text to find it by. This is where it sat on a real capture.
 private let backArrow = CGPoint(x: 0.08, y: 0.135)
 /// Guesses until a real pass has been timed.
-private let secondsToOpen = 3.0
+/// How often the bot looks at the phone while it waits for a screen, and when it gives up on it.
+private let secondsBetweenLooks = 0.5
+private let secondsToGiveUp = 10.0
+/// A price can show up after its page does, so a page that shows is given this long before it is read.
+private let secondsForAmountsToShow = 2.5
 private let secondsToScroll = 1.0
 /// How far down the cart a pass looks for a target item. Scrolling a whole cart every minute is slow and
 /// looks nothing like a person.
@@ -32,6 +36,18 @@ private func showsProductPage(_ labels: [Label]) -> Bool {
     labels.contains { ["Add to Cart", "Buy with Voucher", "Buy Now"].contains($0.text) }
 }
 
+/// Looks at the phone until it shows what is waited for, or until it is time to give up. What was seen last
+/// is handed back either way, for the caller to judge.
+private func look(at phone: Phone, time: Time, until shows: ([Label]) -> Bool) async throws -> [Label] {
+    var waited = 0.0
+    while true {
+        try await time.wait(secondsBetweenLooks)
+        waited += secondsBetweenLooks
+        let seen = try labels(in: try await phone.capture())
+        if shows(seen) || waited >= secondsToGiveUp { return seen }
+    }
+}
+
 /// One pass: from the cart to the product page of a target item and back, to see whether it is a match.
 public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm) async throws -> PassResult {
     func read() async throws -> [Label] { try labels(in: try await phone.capture()) }
@@ -46,8 +62,7 @@ public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm
     // A product page left open, by a match or by the user, is closed first.
     if showsProductPage(cart) {
         try await phone.tap(backArrow)
-        try await time.wait(secondsToOpen)
-        cart = try await read()
+        cart = try await look(at: phone, time: time, until: showsCart)
     }
     guard showsCart(cart) else { return .notReadable(expected: "the cart") }
     var found = name(among: cart)
@@ -68,21 +83,22 @@ public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm
     guard let name = found else { return .notFound }
     // The name is tapped where it was read, since its place in the cart differs from day to day.
     try await phone.tap(name.center)
-    try await time.wait(secondsToOpen)
-    let page = try await read()
     // The page has to name the item too, so the price of some other product is never taken for its price.
+    let page = try await look(at: phone, time: time) { showsProductPage($0) && item.name(among: $0) != nil }
     guard showsProductPage(page), item.name(among: page) != nil else {
         return .notReadable(expected: "the product page of \(item.item)")
     }
+    try await time.wait(secondsForAmountsToShow)
     let verdict = try await verdict(for: item, on: phone, time: time)
     if case .match(let match) = verdict {
         // The page is left open while the alarm rings and after, so the user finds the deal on the screen.
         await alarm(match)
     } else {
         try await phone.tap(backArrow)
-        try await time.wait(secondsToOpen)
         // The back arrow has no text to aim at, so the way back is confirmed by reading the cart.
-        guard showsCart(try await read()) else { return .notReadable(expected: "the cart after going back") }
+        guard showsCart(try await look(at: phone, time: time, until: showsCart)) else {
+            return .notReadable(expected: "the cart after going back")
+        }
     }
     return .verdict(verdict)
 }
