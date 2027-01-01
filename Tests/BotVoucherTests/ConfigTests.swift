@@ -102,6 +102,14 @@ final class ConfigTests: XCTestCase {
         XCTAssertNil(unnamed.alarmSound)
     }
 
+    func testNamesTheRunLogAndUsesADefaultNameWhenItIsLeftOut() throws {
+        let named = try Config(json: "{\(watchList), \"runLog\": \"/Users/me/voucher.log\"}")
+        let unnamed = try Config(json: "{\(watchList)}")
+
+        XCTAssertEqual(named.runLog, "/Users/me/voucher.log")
+        XCTAssertEqual(unnamed.runLog, "bot-voucher.log")
+    }
+
     func testRefusesAPaceOrTimeLimitOfZeroOrLess() {
         let impatient = [
             "{\(watchList), \"secondsBetweenPasses\": 0}": ConfigError.notAboveZero("seconds between passes"),
