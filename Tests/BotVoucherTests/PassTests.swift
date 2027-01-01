@@ -209,6 +209,29 @@ extension PassTests {
     }
 }
 
+extension PassTests {
+    func testGoesStraightToThePlaceWhereTheItemWasFoundLastTime() async throws {
+        let covered = try savedCapture("cart-items-covered")
+        let phone = PretendShopee(
+            cart: [covered, covered, covered, covered, cartNaming("Apple iPhone 17 Pro Max")],
+            page: try savedCapture("product-page-special-voucher"))
+        let item = try target(#""afterVoucherPrice": {"highest": 78000}"#)
+        let places = CartPlaces()
+
+        _ = try await pass(for: item, on: phone, time: Waits().time, alarm: Rung().alarm, remembering: places)
+        // The pass for another target item leaves the cart somewhere else.
+        try await phone.scroll(by: -10)
+        let later = Waits()
+        let result = try await pass(for: item, on: phone, time: later.time, alarm: Rung().alarm, remembering: places)
+
+        XCTAssertEqual(result, .verdict(.noMatch(afterVoucherPrice: 81_821, specialVoucherSaving: 1_669)))
+        // The first pass walked down half a screen at a time. The second went there in one scroll.
+        XCTAssertEqual(phone.scrolls, [-10, 0.5, 0.5, 0.5, 0.5, -10, -10, 2])
+        XCTAssertEqual(places.screensDown, ["iPhone 17 Pro Max": 2])
+        XCTAssertEqual(later.all.reduce(0, +), 1 + 3.5)
+    }
+}
+
 /// A stand-in for a screen of the cart that names one product. No real capture of the cart with a target
 /// item on it exists yet.
 func cartNaming(_ product: String, fromTop: Double = 0.4) -> CGImage {

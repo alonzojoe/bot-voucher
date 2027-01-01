@@ -36,6 +36,14 @@ private func showsProductPage(_ labels: [Label]) -> Bool {
     labels.contains { ["Add to Cart", "Buy with Voucher", "Buy Now"].contains($0.text) }
 }
 
+/// The place of each target item in the cart: how many screens down from the top it was last found.
+/// A run keeps one, so that a pass can go straight there instead of walking down the cart again.
+public final class CartPlaces {
+    public var screensDown: [String: Double] = [:]
+
+    public init() {}
+}
+
 /// Looks at the phone until it shows what is waited for, or until it is time to give up. What was seen last
 /// is handed back either way, for the caller to judge.
 private func look(at phone: Phone, time: Time, until shows: ([Label]) -> Bool) async throws -> [Label] {
@@ -49,7 +57,9 @@ private func look(at phone: Phone, time: Time, until shows: ([Label]) -> Bool) a
 }
 
 /// One pass: from the cart to the product page of a target item and back, to see whether it is a match.
-public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm) async throws -> PassResult {
+public func pass(
+    for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm, remembering places: CartPlaces? = nil
+) async throws -> PassResult {
     func read() async throws -> [Label] { try labels(in: try await phone.capture()) }
     // A name read down by the bottom bar counts as not showing yet, so the cart is scrolled until it is higher up.
     func name(among seen: [Label]) -> Label? { item.name(among: seen.filter { $0.center.y < lowestTap }) }
@@ -66,6 +76,15 @@ public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm
     }
     guard showsCart(cart) else { return .notReadable(expected: "the cart") }
     var found = name(among: cart)
+    if found == nil, let place = places?.screensDown[item.item] {
+        // Not on this screen, but it was found before. Its place is tried first, in one scroll from the top.
+        try await phone.scroll(by: -Double(screensToLook))
+        try await phone.scroll(by: place)
+        try await time.wait(secondsToScroll)
+        cart = try await read()
+        guard showsCart(cart) else { return .notReadable(expected: "the cart") }
+        found = name(among: cart)
+    }
     if found == nil {
         // Not on this screen, so start again from the top of the cart and go down half a screen at a time.
         try await phone.scroll(by: -Double(screensToLook))
@@ -77,7 +96,10 @@ public func pass(for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm
             // Whatever took the place of the cart, a verification screen for one, is not to be scrolled.
             guard showsCart(cart) else { return .notReadable(expected: "the cart") }
             found = name(among: cart)
-            if found != nil { break }
+            if found != nil {
+                places?.screensDown[item.item] = Double(step) * 0.5
+                break
+            }
         }
     }
     guard let name = found else { return .notFound }
