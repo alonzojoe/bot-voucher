@@ -41,7 +41,7 @@ public func run(
     _ config: Config, on phone: Phone, time: Time, alarm: Alarm, say: (String) -> Void
 ) async throws -> Stop {
     // A connection screen is as wide as the window too, but it is the phone's screen that has to be read.
-    try await connect(phone, time: time)
+    try await connect(phone, time: time, say: say)
     let width = try await phone.capture().width
     guard width >= narrowestReadableCapture else { throw RunError.captureTooNarrow(width) }
 
@@ -55,7 +55,7 @@ public func run(
             guard time.now() < end else { return .timeIsUp }
             if time.now() >= restsUntil[item.item] ?? .distantPast {
                 var notShown: String?
-                switch try await pass(for: item, on: phone, time: time, alarm: alarm, remembering: places) {
+                switch try await pass(for: item, on: phone, time: time, alarm: alarm, remembering: places, say: say) {
                 case .verdict(.match(let match)):
                     restsUntil[item.item] = time.now().addingTimeInterval(secondsToRest)
                     say("Match. \(match.summary) It is left alone for \(Int(secondsToRest / 60)) minutes now.")

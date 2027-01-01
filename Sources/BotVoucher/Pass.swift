@@ -58,7 +58,8 @@ private func look(at phone: Phone, time: Time, until shows: ([Label]) -> Bool) a
 
 /// One pass: from the cart to the product page of a target item and back, to see whether it is a match.
 public func pass(
-    for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm, remembering places: CartPlaces? = nil
+    for item: TargetItem, on phone: Phone, time: Time, alarm: Alarm, remembering places: CartPlaces? = nil,
+    say: (String) -> Void = { _ in }
 ) async throws -> PassResult {
     func read() async throws -> [Label] { try labels(in: try await phone.capture()) }
     // A name read down by the bottom bar counts as not showing yet, so the cart is scrolled until it is higher up.
@@ -66,7 +67,7 @@ public func pass(
 
     var cart = try await read()
     if ConnectionScreen(among: cart) != nil {
-        try await connect(phone, time: time)
+        try await connect(phone, time: time, say: say)
         cart = try await read()
     }
     // A product page left open, by a match or by the user, is closed first.
