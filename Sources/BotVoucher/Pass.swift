@@ -76,7 +76,8 @@ public func pass(
     }
     guard showsCart(cart) else { return .notReadable(expected: "the cart") }
     var found = name(among: cart)
-    if found == nil, let place = places?.screensDown[item.item] {
+    // A place at the very top is where the walk starts anyway.
+    if found == nil, let place = places?.screensDown[item.item], place > 0 {
         // Not on this screen, but it was found before. Its place is tried first, in one scroll from the top.
         try await phone.scroll(by: -Double(screensToLook))
         try await phone.scroll(by: place)
@@ -84,6 +85,8 @@ public func pass(
         cart = try await read()
         guard showsCart(cart) else { return .notReadable(expected: "the cart") }
         found = name(among: cart)
+        // A place that no longer holds the item is forgotten. The walk remembers the new one if there is one.
+        if found == nil { places?.screensDown[item.item] = nil }
     }
     if found == nil {
         // Not on this screen, so start again from the top of the cart and go down half a screen at a time.
