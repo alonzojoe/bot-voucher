@@ -181,6 +181,34 @@ extension PassTests {
     }
 }
 
+extension PassTests {
+    func testWaitsForAPhoneThatIsSlowToChangeScreens() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        // Eight looks are 4 seconds, longer than the 3 a fixed wait used to give a product page.
+        phone.slowBy = 8
+        let waits = Waits()
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: waits.time, alarm: Rung().alarm)
+
+        XCTAssertEqual(result, .verdict(.noMatch(afterVoucherPrice: 81_821, specialVoucherSaving: 1_669)))
+        XCTAssertEqual(waits.all.reduce(0, +), 4.5 + 2.5 + 4.5)
+    }
+
+    func testGivesUpOnAScreenThatHasNotShownAfterTenSeconds() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        phone.slowBy = 100
+        let waits = Waits()
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: waits.time, alarm: Rung().alarm)
+
+        XCTAssertEqual(result, .notReadable(expected: "the product page of iPhone 17 Pro Max"))
+        XCTAssertEqual(waits.all.reduce(0, +), 10)
+        XCTAssertEqual(phone.taps.count, 1)
+    }
+}
+
 /// A stand-in for a screen of the cart that names one product. No real capture of the cart with a target
 /// item on it exists yet.
 func cartNaming(_ product: String, fromTop: Double = 0.4) -> CGImage {
