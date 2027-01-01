@@ -141,7 +141,8 @@ final class Waits {
     private(set) var all: [TimeInterval] = []
     let start = Date(timeIntervalSince1970: 0)
     var time: Time {
-        Time(now: { self.start.addingTimeInterval(self.all.reduce(0, +)) }, wait: { self.all.append($0) })
+        // The clock starts at midnight, on a calendar that does not depend on where the tests run.
+        Time(now: { self.start.addingTimeInterval(self.all.reduce(0, +)) }, wait: { self.all.append($0) }, calendar: utcCalendar)
     }
 }
 

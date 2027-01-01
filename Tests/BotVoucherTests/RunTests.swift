@@ -228,6 +228,35 @@ extension RunTests {
     }
 }
 
+extension RunTests {
+    func testWaitsForItsStartTimeBeforeItLooksAtThePhoneAndCountsItsTimeLimitFromThere() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        let waits = Waits()
+        var said: [String] = []
+        var looksWhenTheWaitWasSaid = -1
+
+        let stop = try await BotVoucher.run(
+            try Config(
+                json: #"""
+                    {"watchList": [{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 78000}}],
+                     "startTime": "00:30", "timeLimitMinutes": 2}
+                    """#),
+            on: phone, time: waits.time, alarm: Rung().alarm,
+            say: {
+                if said.isEmpty { looksWhenTheWaitWasSaid = phone.looksSoFar }
+                said.append($0)
+            })
+
+        // The test clock starts at midnight, so half past is 30 minutes away.
+        XCTAssertEqual(said.first, "Waiting until 00:30:00 to start watching, which is in 30 minutes.")
+        XCTAssertEqual(looksWhenTheWaitWasSaid, 0)
+        XCTAssertEqual(waits.all.first, 30 * 60)
+        // Two passes fit in the two minutes after the start time. Counted from midnight, none would.
+        XCTAssertEqual(said.filter { $0.contains("is no match") }.count, 2)
+        XCTAssertEqual(stop, .timeIsUp)
+    }
+}
+
 /// Shopee with the target item named on the first screen of the cart, and the real product page behind it.
 private func shopee() throws -> PretendShopee {
     PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
