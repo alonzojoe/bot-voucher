@@ -196,6 +196,23 @@ final class RunTests: XCTestCase {
 
 }
 
+extension RunTests {
+    func testSaysHowThePhoneWasGotBackAtTheStartAndInTheMiddleOfARun() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        phone.inTheWay = try savedCapture("mirroring-iphone-in-use")
+        phone.drops = (atLook: 12, to: try savedCapture("mirroring-iphone-in-use"))
+        var said: [String] = []
+
+        _ = try await BotVoucher.run(
+            try Config(json: #"{"watchList": [{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 78000}}], "timeLimitMinutes": 6}"#),
+            on: phone, time: Waits().time, alarm: Rung().alarm, say: { said.append($0) })
+
+        // Once for the screen in the way at the start, and once for the one that dropped in later.
+        XCTAssertEqual(said.filter { $0 == "iPhone Mirroring shows iPhone in Use. Tapped Connect, try 1 of 3." }.count, 2)
+        XCTAssertEqual(said.filter { $0 == "The connection screen is gone." }.count, 2)
+    }
+}
+
 /// Shopee with the target item named on the first screen of the cart, and the real product page behind it.
 private func shopee() throws -> PretendShopee {
     PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))

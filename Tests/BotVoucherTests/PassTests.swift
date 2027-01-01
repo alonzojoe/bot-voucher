@@ -343,7 +343,8 @@ final class PretendShopee: Phone {
     func tap(_ point: CGPoint) async throws {
         taps.append(point)
         if inTheWay != nil {
-            if !inTheWayStays { inTheWay = nil }
+            // Only a tap on its button, in the middle of the screen, sends it away. The back arrow does not.
+            if !inTheWayStays, abs(point.x - 0.5) < 0.2 { inTheWay = nil }
         } else if !onPage || backWorks {
             onPage.toggle()
             if slowBy > 0, let lastShown { lagging = (lastShown, slowBy) }
