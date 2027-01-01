@@ -213,6 +213,21 @@ extension RunTests {
     }
 }
 
+extension RunTests {
+    func testAMatchIsSaidBeforeTheAlarmRingsSoThatItsLineCarriesTheTimeItWasFound() async throws {
+        var said: [String] = []
+        var saidWhenItRang: [String] = []
+
+        _ = try await BotVoucher.run(
+            try Config(json: #"{"watchList": [{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 82000}}], "timeLimitMinutes": 1}"#),
+            on: PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher")),
+            time: Waits().time, alarm: { _ in saidWhenItRang = said }, say: { said.append($0) })
+
+        XCTAssertEqual(saidWhenItRang, ["Match. iPhone 17 Pro Max is ₱81,821 after voucher, saving ₱1,669, ends in 1 Hour."])
+        XCTAssertEqual(said.last, "The alarm was answered. iPhone 17 Pro Max is left alone for 60 minutes now.")
+    }
+}
+
 /// Shopee with the target item named on the first screen of the cart, and the real product page behind it.
 private func shopee() throws -> PretendShopee {
     PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
