@@ -74,6 +74,9 @@ public struct TargetItem: Decodable, Equatable {
     }
 }
 
+/// Where the run log is kept unless the config names a file. The connect command has no config and always uses it.
+public let defaultRunLog = "bot-voucher.log"
+
 /// What a run watches for, and how patiently.
 public struct Config: Decodable, Equatable {
     public let watchList: [TargetItem]
@@ -81,6 +84,8 @@ public struct Config: Decodable, Equatable {
     public let timeLimitMinutes: Double
     /// A sound file to ring instead of the bot's own alarm.
     public let alarmSound: String?
+    /// The file the run log is kept in.
+    public let runLog: String
 
     public init(json: String) throws {
         self = try JSONDecoder().decode(Config.self, from: Data(json.utf8))
@@ -97,12 +102,13 @@ public struct Config: Decodable, Equatable {
         secondsBetweenPasses = try values.decodeIfPresent(Double.self, forKey: .secondsBetweenPasses) ?? 60
         timeLimitMinutes = try values.decodeIfPresent(Double.self, forKey: .timeLimitMinutes) ?? 120
         alarmSound = try values.decodeIfPresent(String.self, forKey: .alarmSound)
+        runLog = try values.decodeIfPresent(String.self, forKey: .runLog) ?? defaultRunLog
         // A pace of zero would open product pages over and over without a pause.
         guard secondsBetweenPasses > 0 else { throw ConfigError.notAboveZero("seconds between passes") }
         guard timeLimitMinutes > 0 else { throw ConfigError.notAboveZero("time limit") }
     }
 
     private enum CodingKeys: String, CodingKey {
-        case watchList, secondsBetweenPasses, timeLimitMinutes, alarmSound
+        case watchList, secondsBetweenPasses, timeLimitMinutes, alarmSound, runLog
     }
 }

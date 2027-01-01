@@ -62,16 +62,26 @@ public enum ConnectError: LocalizedError, Equatable {
 
 /// Gets the phone back when iPhone Mirroring shows a connection screen, and gives up after three tries.
 /// It returns once no known connection screen is showing. That is not proof the phone is showing, so the
-/// caller still has to recognise what it sees.
-public func connect(_ phone: Phone, time: Time) async throws {
+/// caller still has to recognise what it sees. Each try and how it ended is said, for the terminal and the run log.
+public func connect(_ phone: Phone, time: Time, say: (String) -> Void = { _ in }) async throws {
     let tries = 3
     for used in 0...tries {
         let seen = try labels(in: try await phone.capture())
-        guard let screen = ConnectionScreen(among: seen) else { return }
-        guard used < tries else { throw ConnectError.notAvailable(screen) }
+        guard let screen = ConnectionScreen(among: seen) else {
+            // A phone that was showing all along is not worth a line.
+            if used > 0 { say("The connection screen is gone.") }
+            return
+        }
+        guard used < tries else {
+            say("iPhone Mirroring still shows \(screen.name) after \(tries) tries.")
+            throw ConnectError.notAvailable(screen)
+        }
         // Tap the button where its text was read, since its place differs from screen to screen.
         if let button = seen.first(where: { $0.text == screen.button }) {
             try await phone.tap(button.center)
+            say("iPhone Mirroring shows \(screen.name). Tapped \(button.text), try \(used + 1) of \(tries).")
+        } else {
+            say("iPhone Mirroring shows \(screen.name). Waiting for it, try \(used + 1) of \(tries).")
         }
         try await time.wait(secondsBetweenTries)
     }
