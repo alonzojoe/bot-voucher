@@ -118,10 +118,10 @@ final class RunTests: XCTestCase {
     }
 
     func testTwoReadsThatDifferRingNoAlarmAndThePageIsClosed() async throws {
-        // The third look at the page, which is the second read of its amounts, shows another price.
+        // The fourth look at the page, which is the second read of its amounts, shows another price.
         let changed = drawnCapture(lines: [("P61,821 After Voucher", 0.6), ("Apple iPhone 17 Pro Max", 0.7), ("Add to Cart", 0.94)])
         let page = try savedCapture("product-page-special-voucher")
-        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], pages: [page, page, changed])
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], pages: [page, page, page, changed])
         let rung = Rung()
         var said: [String] = []
 
