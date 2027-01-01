@@ -33,3 +33,27 @@ Time is handed in, so a test counts the seconds a pass waited. The stand-in for 
 - Reading a product page sooner than 3 seconds after the tap.
 - Reading only a part of a capture.
 - A faster scroll of the cart.
+
+## How it has held up
+
+Measured on the Mac, with a small program run by hand:
+
+- Reading the real product page capture, 410 by 898 pixels, takes about 100 milliseconds once the first read is done. The first read of a program takes about 320.
+- Comparing the pixels of two captures takes under a millisecond.
+- The faster reading level of macOS takes 15 milliseconds but read 17 pieces of text where the accurate one read 26, so it is not used.
+
+Measured in the tests, on the clock handed in:
+
+- A pass whose screens show at once waits 3.5 seconds. It was 6.
+- A phone that takes 4 seconds to change screens is waited for. Before, its product page counted as a screen that cannot be read.
+- A screen that has not shown after 10 seconds is given up on, with one tap made and no more.
+- An item two screens down is reached in one scroll on its second pass, and the pass waits 4.5 seconds. Walking down took five looks a second apart before the page was even opened.
+- An item that is no longer at its place is found again by walking down from the top, and its new place is remembered.
+
+The tests themselves got faster. The whole suite took 25 seconds for 70 tests before, and takes 11 for 76 now, because the same fixture is no longer read again and again.
+
+Not seen on the real phone, which was not connected:
+
+- Whether one scroll of two screens ends where four scrolls of half a screen do. If it does not, the pass falls back to walking down.
+- Whether a capture of a screen that has not changed really has the same pixels. If it never does, nothing is lost but the saving.
+- Whether 2.5 seconds is enough for a price to show. It is the same 3 seconds after the tap as before for a page that opens at once.
