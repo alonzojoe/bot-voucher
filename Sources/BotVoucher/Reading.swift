@@ -13,7 +13,7 @@ public struct Label: Equatable {
 
 /// The last capture read and what was read on it. The bot looks at the phone again and again while it waits
 /// for a screen, and a screen that has not changed reads the same.
-private var lastRead: (pixels: Data, width: Int, labels: [Label])?
+private var lastRead: (pixels: Data, width: Int, height: Int, labels: [Label])?
 /// How many captures were really read, so that a test can see an unchanged one was not read again.
 private(set) var capturesRead = 0
 
@@ -21,7 +21,9 @@ private(set) var capturesRead = 0
 public func labels(in capture: CGImage) throws -> [Label] {
     // Comparing the pixels takes under a millisecond, and reading them takes about a hundred.
     let pixels = capture.dataProvider?.data as Data?
-    if let pixels, let lastRead, lastRead.width == capture.width, lastRead.pixels == pixels { return lastRead.labels }
+    if let pixels, let lastRead, lastRead.width == capture.width, lastRead.height == capture.height, lastRead.pixels == pixels {
+        return lastRead.labels
+    }
 
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
@@ -35,6 +37,6 @@ public func labels(in capture: CGImage) throws -> [Label] {
         let box = seen.boundingBox
         return Label(text: text, box: CGRect(x: box.minX, y: 1 - box.maxY, width: box.width, height: box.height))
     }
-    if let pixels { lastRead = (pixels, capture.width, read) }
+    if let pixels { lastRead = (pixels, capture.width, capture.height, read) }
     return read
 }
