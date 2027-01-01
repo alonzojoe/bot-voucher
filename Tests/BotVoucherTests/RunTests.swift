@@ -196,6 +196,38 @@ final class RunTests: XCTestCase {
 
 }
 
+extension RunTests {
+    func testSaysHowThePhoneWasGotBackAtTheStartAndInTheMiddleOfARun() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        phone.inTheWay = try savedCapture("mirroring-iphone-in-use")
+        phone.drops = (atLook: 12, to: try savedCapture("mirroring-iphone-in-use"))
+        var said: [String] = []
+
+        _ = try await BotVoucher.run(
+            try Config(json: #"{"watchList": [{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 78000}}], "timeLimitMinutes": 6}"#),
+            on: phone, time: Waits().time, alarm: Rung().alarm, say: { said.append($0) })
+
+        // Once for the screen in the way at the start, and once for the one that dropped in later.
+        XCTAssertEqual(said.filter { $0 == "iPhone Mirroring shows iPhone in Use. Tapped Connect, try 1 of 3." }.count, 2)
+        XCTAssertEqual(said.filter { $0 == "The connection screen is gone." }.count, 2)
+    }
+}
+
+extension RunTests {
+    func testAMatchIsSaidBeforeTheAlarmRingsSoThatItsLineCarriesTheTimeItWasFound() async throws {
+        var said: [String] = []
+        var saidWhenItRang: [String] = []
+
+        _ = try await BotVoucher.run(
+            try Config(json: #"{"watchList": [{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 82000}}], "timeLimitMinutes": 1}"#),
+            on: PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher")),
+            time: Waits().time, alarm: { _ in saidWhenItRang = said }, say: { said.append($0) })
+
+        XCTAssertEqual(saidWhenItRang, ["Match. iPhone 17 Pro Max is ₱81,821 after voucher, saving ₱1,669, ends in 1 Hour."])
+        XCTAssertEqual(said.last, "The alarm was answered. iPhone 17 Pro Max is left alone for 60 minutes now.")
+    }
+}
+
 /// Shopee with the target item named on the first screen of the cart, and the real product page behind it.
 private func shopee() throws -> PretendShopee {
     PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))

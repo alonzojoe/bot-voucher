@@ -41,7 +41,7 @@ public func run(
     _ config: Config, on phone: Phone, time: Time, alarm: Alarm, say: (String) -> Void
 ) async throws -> Stop {
     // A connection screen is as wide as the window too, but it is the phone's screen that has to be read.
-    try await connect(phone, time: time)
+    try await connect(phone, time: time, say: say)
     let width = try await phone.capture().width
     guard width >= narrowestReadableCapture else { throw RunError.captureTooNarrow(width) }
 
@@ -55,10 +55,16 @@ public func run(
             guard time.now() < end else { return .timeIsUp }
             if time.now() >= restsUntil[item.item] ?? .distantPast {
                 var notShown: String?
-                switch try await pass(for: item, on: phone, time: time, alarm: alarm, remembering: places) {
-                case .verdict(.match(let match)):
+                // A match is said before the alarm rings, so that its line carries the time it was found and is
+                // in the run log even if the run is stopped while the alarm rings.
+                let ring: Alarm = { match in
+                    say("Match. \(match.summary)")
+                    await alarm(match)
+                }
+                switch try await pass(for: item, on: phone, time: time, alarm: ring, remembering: places, say: say) {
+                case .verdict(.match):
                     restsUntil[item.item] = time.now().addingTimeInterval(secondsToRest)
-                    say("Match. \(match.summary) It is left alone for \(Int(secondsToRest / 60)) minutes now.")
+                    say("The alarm was answered. \(item.item) is left alone for \(Int(secondsToRest / 60)) minutes now.")
                 case .verdict(.noMatch(let price, let saving)):
                     say(noMatch(item.item, afterVoucherPrice: price, specialVoucherSaving: saving))
                 case .verdict(.readsDiffer):
