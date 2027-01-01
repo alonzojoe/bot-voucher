@@ -51,3 +51,18 @@ Not tried:
 
 - A run log that cannot be written in the middle of a run, as on a full disk. The line is let go without a word.
 - The connect command writing its tries for real, since the window was closed and connect has nothing to say without a connection screen.
+
+What the code review changed:
+
+- The file is opened for adding only, so a run and the connect command writing at once cannot overwrite each other's lines.
+- A file that does not end in a new line gets one before the next line is added.
+- A run log that cannot be written is named in the error, with a word about its folder.
+- A match is said before the alarm rings. Before, its line carried the time Return was pressed, and a run stopped while the alarm rang never wrote it.
+- Stopping a run with Control and C writes a stop line.
+- An alarm sound that does not start is written to the run log, and so are the result and the errors of connect.
+- A path that starts with a tilde is read as the home folder.
+
+Tried by hand after the review:
+
+- A config that names a run log in a folder that is not there. The run did not start and named the file.
+- A real run stopped with an interrupt 5 seconds in. The run log got its start, one try of connect on iPhone Not Found, and the line that the user stopped it.

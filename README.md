@@ -55,7 +55,7 @@ Open Shopee on the cart first. Every item checked prints a line with the time an
 23:41:18  MacBook Air was not found within 10 screens of the top of the cart. Move it up, for example by adding it again.
 ```
 
-- On a match the alarm rings on the Mac until Return is pressed. The item is then left alone for an hour, so the same voucher does not ring twice, and the run carries on with the others.
+- On a match the alarm rings on the Mac until Return is pressed. The target item is then left alone for an hour, so the same voucher does not ring twice, and the run carries on with the others.
 - A match is only believed when two reads of the page a moment apart give the same amounts.
 - The bot looks at most 10 screens down the cart for a target item. Keep target items near the top. Once an item is found, the run remembers its place.
 - When iPhone Mirroring drops the phone, the run gets it back the way the connect command does.
@@ -73,7 +73,9 @@ Everything a run says is also added to the run log, a plain text file, with the 
 2027-01-01 22:18:55  The run stopped. The time limit was reached.
 ```
 
-The file is `bot-voucher.log` in the folder the command was started from, unless the config names another. Git ignores it, since it says what the user shops for. A run that cannot write its first line does not start.
+The file is `bot-voucher.log` in the folder the command was started from, unless the config names another. The connect command reads no config, so it always writes to `bot-voucher.log`. Git ignores it, since it says what the user shops for.
+
+A run that cannot write its first line does not start, and says which file it could not write. A match is written the moment it is found, before the alarm rings. Stopping a run with Control and C writes a line too.
 
 ### Match
 
