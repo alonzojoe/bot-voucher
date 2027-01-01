@@ -20,4 +20,10 @@ public struct TimeOfDay: Equatable {
         else { return nil }
         self.init(hour: hour, minute: minute, second: second)
     }
+
+    /// The next moment this time of day comes.
+    public func next(after now: Date, on calendar: Calendar) -> Date {
+        let today = calendar.date(bySettingHour: hour, minute: minute, second: second, of: now) ?? now
+        return today
+    }
 }
