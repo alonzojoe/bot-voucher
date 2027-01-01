@@ -63,6 +63,18 @@ Open Shopee on the cart first. Every item checked prints a line with the time an
 
 A run stops when its time limit is reached, when no target item was found in a whole round, when the phone showed something it could not read three times in a row, or when iPhone Mirroring could not get the phone back. It says why, in the terminal and in a notification. Control and C stops it at any time.
 
+### The run log
+
+Everything a run says is also added to the run log, a plain text file, with the date and time in front. So is every try of the connect command. Lines are only ever added, so earlier runs stay in the file.
+
+```
+2027-01-01 20:18:53  The run started, watching iPhone 17 Pro Max, MacBook Air.
+2027-01-01 20:19:02  iPhone 17 Pro Max is no match: ₱81,821 after voucher, special voucher saving ₱1,669.
+2027-01-01 22:18:55  The run stopped. The time limit was reached.
+```
+
+The file is `bot-voucher.log` in the folder the command was started from, unless the config names another. Git ignores it, since it says what the user shops for. A run that cannot write its first line does not start.
+
 ### Match
 
 Match reads one product page and says whether it is a match for its target item, which is the first one in the watch list that the page names. It rings the alarm on a match, so it is also the way to hear the alarm before a run.
@@ -135,7 +147,8 @@ A run reads what to watch for from a JSON file. [config.example.json](config.exa
   ],
   "secondsBetweenPasses": 60,
   "timeLimitMinutes": 120,
-  "alarmSound": "/Users/me/Music/siren.mp3"
+  "alarmSound": "/Users/me/Music/siren.mp3",
+  "runLog": "/Users/me/bot-voucher.log"
 }
 ```
 
@@ -147,6 +160,7 @@ A run reads what to watch for from a JSON file. [config.example.json](config.exa
 - `secondsBetweenPasses` is the pace, 60 unless set.
 - `timeLimitMinutes` is how long a run may last, 120 unless set.
 - `alarmSound` is a sound file to ring. Left out, the bot rings its own alarm.
+- `runLog` is the file the run log is kept in, `bot-voucher.log` unless set.
 
 A shop voucher range is refused for now, because the bot cannot read shop vouchers yet.
 
@@ -168,7 +182,7 @@ These numbers come from the tests, where time is handed in. They have not been t
 
 ## Plans
 
-Each feature starts with a plan in [docs/specs](docs/specs). The latest is [faster passes](docs/specs/0006-faster-passes.md).
+Each feature starts with a plan in [docs/specs](docs/specs). The latest are [faster passes](docs/specs/0006-faster-passes.md) and [the run log](docs/specs/0007-run-log.md).
 
 ## A warning
 
