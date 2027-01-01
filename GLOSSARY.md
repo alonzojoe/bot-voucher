@@ -76,6 +76,10 @@ _Avoid_: Abort, crash, exit
 Any Shopee screen that asks the user to prove who they are, such as a captcha, a one-time code, a login or a PIN.
 _Avoid_: Captcha, as the name for all of them
 
+**Start Time**:
+The time of day a run waits for before it starts watching. One that has passed today means tomorrow.
+_Avoid_: Schedule, timer, delay
+
 **Run Log**:
 The file that keeps a line, with its date and time, for everything a run or the connect command did.
 _Avoid_: Logfile, history, journal
