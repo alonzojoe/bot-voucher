@@ -28,3 +28,26 @@ The run log is tested through real files in a temporary folder, with the date an
 
 - Limiting the size of the run log, or starting a new file each day.
 - A command to read the run log.
+
+## How it has held up
+
+Tried by hand on the Mac, with iPhone Mirroring closed:
+
+- A run wrote its start to the run log, and then its stop with the reason that iPhone Mirroring is not open.
+- A second run added two more lines under the first two.
+
+In the tests:
+
+- A line is written with the date and time handed in, and a second line is added under the first.
+- Connect says each try, whether it tapped a button or waited, and how it ended. It says nothing when no connection screen was showing.
+- A run says how the phone was got back, both for a connection screen at its start and for one that drops in later.
+
+Changed while building:
+
+- A pass hands what connect says on to the run, so a reconnect in the middle of a run is in the run log too.
+- The stand-in for Shopee in the tests used to let any tap send a connection screen away. Now only a tap on its button does, as on the real window.
+
+Not tried:
+
+- A run log that cannot be written in the middle of a run, as on a full disk. The line is let go without a word.
+- The connect command writing its tries for real, since the window was closed and connect has nothing to say without a connection screen.
