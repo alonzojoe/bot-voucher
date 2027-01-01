@@ -25,4 +25,22 @@ final class RunLogTests: XCTestCase {
 
             """)
     }
+
+    func testSaysWhichFileCouldNotBeWrittenWhenItsFolderIsNotThere() {
+        let nowhere = URL(fileURLWithPath: "/nowhere/at/all/bot-voucher.log")
+
+        XCTAssertThrowsError(try log("The run started.", to: nowhere, at: Date())) {
+            XCTAssertEqual($0 as? RunLogError, .cannotBeWritten("/nowhere/at/all/bot-voucher.log"))
+        }
+    }
+
+    func testStartsANewLineWhenTheFileDoesNotEndInOne() throws {
+        try Data("a line someone cut short".utf8).write(to: file)
+
+        try log("The run started.", to: file, at: Date(timeIntervalSince1970: 1_798_848_000), in: utc)
+
+        XCTAssertEqual(
+            try String(contentsOf: file, encoding: .utf8),
+            "a line someone cut short\n2027-01-02 00:00:00  The run started.\n")
+    }
 }
