@@ -252,6 +252,22 @@ extension PassTests {
     }
 }
 
+extension PassTests {
+    func testAScreenThatCoversTheProductPageWhileItsAmountsAreWaitedForIsNotReadOrTapped() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        // The first look is at the cart and the second finds the page. The third comes after the wait for its amounts.
+        // No real capture of a verification screen exists, so one is drawn.
+        phone.drops = (atLook: 3, to: drawnCapture(saying: "Enter the code we sent you"))
+
+        let result = try await pass(
+            for: try target(#""afterVoucherPrice": {"highest": 78000}"#), on: phone, time: Waits().time, alarm: Rung().alarm)
+
+        XCTAssertEqual(result, .notReadable(expected: "the product page of iPhone 17 Pro Max"))
+        // Only the tap that opened the page. The back arrow is not tapped on a screen the bot does not know.
+        XCTAssertEqual(phone.taps.count, 1)
+    }
+}
+
 /// A stand-in for a screen of the cart that names one product. No real capture of the cart with a target
 /// item on it exists yet.
 func cartNaming(_ product: String, fromTop: Double = 0.4) -> CGImage {

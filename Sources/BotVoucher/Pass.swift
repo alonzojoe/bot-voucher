@@ -13,8 +13,8 @@ public enum PassResult: Equatable {
 
 /// The back arrow of a product page has no text to find it by. This is where it sat on a real capture.
 private let backArrow = CGPoint(x: 0.08, y: 0.135)
-/// Guesses until a real pass has been timed.
 /// How often the bot looks at the phone while it waits for a screen, and when it gives up on it.
+/// These four are guesses until a real pass has been timed.
 private let secondsBetweenLooks = 0.5
 private let secondsToGiveUp = 10.0
 /// A price can show up after its page does, so a page that shows is given this long before it is read.
@@ -106,11 +106,14 @@ public func pass(
     // The name is tapped where it was read, since its place in the cart differs from day to day.
     try await phone.tap(name.center)
     // The page has to name the item too, so the price of some other product is never taken for its price.
-    let page = try await look(at: phone, time: time) { showsProductPage($0) && item.name(among: $0) != nil }
-    guard showsProductPage(page), item.name(among: page) != nil else {
+    func showsItsPage(_ seen: [Label]) -> Bool { showsProductPage(seen) && item.name(among: seen) != nil }
+    guard showsItsPage(try await look(at: phone, time: time, until: showsItsPage)) else {
         return .notReadable(expected: "the product page of \(item.item)")
     }
     try await time.wait(secondsForAmountsToShow)
+    // Something may have covered the page while its amounts were waited for, so it is looked at once more
+    // right before it is read. A screen the bot does not know is neither judged nor tapped.
+    guard showsItsPage(try await read()) else { return .notReadable(expected: "the product page of \(item.item)") }
     let verdict = try await verdict(for: item, on: phone, time: time)
     if case .match(let match) = verdict {
         // The page is left open while the alarm rings and after, so the user finds the deal on the screen.
