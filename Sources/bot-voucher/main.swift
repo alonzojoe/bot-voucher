@@ -50,7 +50,12 @@ do {
         }
     case "connect":
         let phone = MirroringPhone()
-        try await connect(phone, time: .real)
+        let file = URL(fileURLWithPath: defaultRunLog)
+        try await connect(phone, time: .real) {
+            print($0)
+            // The terminal already has the line, so a run log that cannot be written does not stop connect.
+            try? log($0, to: file, at: Date())
+        }
         // Connect only knows the connection screens, so say what is there instead of claiming it is the phone.
         let reads = try labels(in: try await phone.capture()).prefix(3).map(\.text).joined(separator: ", ")
         print("No connection screen is showing. The window reads: \(reads)")
@@ -113,15 +118,23 @@ do {
         let awake = ProcessInfo.processInfo.beginActivity(
             options: [.idleSystemSleepDisabled, .idleDisplaySleepDisabled], reason: "A run is watching the phone")
         defer { ProcessInfo.processInfo.endActivity(awake) }
+        let file = URL(fileURLWithPath: config.runLog)
+        // A run log that cannot be written is found here, before the run, and not after a night of watching.
+        try log("The run started, watching \(config.watchList.map(\.item).joined(separator: ", ")).", to: file, at: Date())
+        // Every line goes to the terminal and to the run log. A later line that cannot be written is let go,
+        // so that a full disk does not end a run that is watching.
+        let say: (String) -> Void = {
+            print("\(Date().formatted(date: .omitted, time: .standard))  \($0)")
+            try? log($0, to: file, at: Date())
+        }
         print("Watching \(config.watchList.map(\.item).joined(separator: ", ")). Press Control and C to stop.")
         do {
-            let stop = try await run(config, on: MirroringPhone(), time: .real, alarm: alarm) {
-                print("\(Date().formatted(date: .omitted, time: .standard))  \($0)")
-            }
-            print("The run stopped. \(stop.reason)")
+            let stop = try await run(config, on: MirroringPhone(), time: .real, alarm: alarm, say: say)
+            say("The run stopped. \(stop.reason)")
             notify("The run stopped. \(stop.reason)")
         } catch {
             // A run that ends on an error is a stop too, and the user may not be looking at the terminal.
+            try? log("The run stopped. \(error.localizedDescription)", to: file, at: Date())
             notify("The run stopped. \(error.localizedDescription)")
             throw error
         }
