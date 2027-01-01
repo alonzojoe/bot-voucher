@@ -50,7 +50,7 @@ public func run(
         // the start time. One that drops during the wait is got back by the first pass.
         let start = startTime.next(after: time.now(), on: time.calendar)
         let seconds = start.timeIntervalSince(time.now())
-        say("Waiting until \(startTime) to start watching, which is in \(Int((seconds / 60).rounded(.up))) minutes.")
+        say("Waiting until \(startTime) to start watching, which is in \(inHoursAndMinutes(seconds)).")
         try await time.wait(seconds)
     }
 
@@ -104,4 +104,12 @@ public func noMatch(_ item: String, afterVoucherPrice: Int?, specialVoucherSavin
     let price = afterVoucherPrice.map { "\(inPesos($0)) after voucher" } ?? "no after-voucher price"
     let saving = specialVoucherSaving.map { ", special voucher saving \(inPesos($0))" } ?? ""
     return "\(item) is no match: \(price)\(saving)."
+}
+
+/// How long a wait is, as a person would say it. Part of a minute counts as a whole one.
+func inHoursAndMinutes(_ seconds: TimeInterval) -> String {
+    let minutes = Int((seconds / 60).rounded(.up))
+    func counted(_ count: Int, _ unit: String) -> String { "\(count) \(unit)\(count == 1 ? "" : "s")" }
+    let parts = [(minutes / 60, "hour"), (minutes % 60, "minute")].filter { $0.0 > 0 }.map { counted($0.0, $0.1) }
+    return parts.isEmpty ? "less than a minute" : parts.joined(separator: " and ")
 }
