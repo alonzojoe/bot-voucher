@@ -53,6 +53,32 @@ final class ConnectTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(phone.taps.first).y, 0.63, accuracy: 0.05)
     }
 
+    func testSaysEachTryAndHowItEnded() async throws {
+        let phone = RecordedPhone(captures: [
+            try savedCapture("mirroring-timed-out"), try savedCapture("mirroring-iphone-camera-in-use"),
+            drawnCapture(saying: "Shopping Cart"),
+        ])
+        var said: [String] = []
+
+        try await connect(phone, time: Waits().time, say: { said.append($0) })
+
+        XCTAssertEqual(
+            said,
+            [
+                "iPhone Mirroring shows Timed Out. Tapped Connect, try 1 of 3.",
+                "iPhone Mirroring shows iPhone Camera in Use. Waiting for it, try 2 of 3.",
+                "The connection screen is gone.",
+            ])
+    }
+
+    func testSaysNothingWhenNoConnectionScreenIsShowing() async throws {
+        var said: [String] = []
+
+        try await connect(RecordedPhone(captures: [drawnCapture(saying: "Shopping Cart")]), time: Waits().time, say: { said.append($0) })
+
+        XCTAssertEqual(said, [])
+    }
+
     func testGivesUpAfterThreeTriesOnAScreenThatNeverChanges() async throws {
         let phone = RecordedPhone(captures: [try savedCapture("mirroring-timed-out")])
         let waits = Waits()
