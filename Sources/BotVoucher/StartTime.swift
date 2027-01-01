@@ -15,7 +15,9 @@ public struct TimeOfDay: Equatable {
     /// Reads hours and minutes, with or without seconds, such as 23:59 or 23:59:30.
     public init?(_ text: String) {
         let parts = text.split(separator: ":", omittingEmptySubsequences: false).map { Int($0) }
-        guard (2...3).contains(parts.count), let hour = parts[0], let minute = parts[1] else { return nil }
-        self.init(hour: hour, minute: minute, second: parts.count == 3 ? parts[2] ?? 0 : 0)
+        guard (2...3).contains(parts.count), let hour = parts[0], let minute = parts[1], let second = parts.count == 3 ? parts[2] : 0,
+            (0...23).contains(hour), (0...59).contains(minute), (0...59).contains(second)
+        else { return nil }
+        self.init(hour: hour, minute: minute, second: second)
     }
 }
