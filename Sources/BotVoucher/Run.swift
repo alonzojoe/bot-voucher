@@ -40,6 +40,15 @@ private let unreadableScreensToStop = 3
 public func run(
     _ config: Config, on phone: Phone, time: Time, alarm: Alarm, say: (String) -> Void
 ) async throws -> Stop {
+    if let startTime = config.startTime {
+        // The wait comes before the first look at the phone. iPhone Mirroring can drop the phone during a long
+        // wait, and the run gets it back when it starts watching anyway.
+        let start = startTime.next(after: time.now(), on: time.calendar)
+        let seconds = start.timeIntervalSince(time.now())
+        say("Waiting until \(startTime) to start watching, which is in \(Int((seconds / 60).rounded(.up))) minutes.")
+        try await time.wait(seconds)
+    }
+
     // A connection screen is as wide as the window too, but it is the phone's screen that has to be read.
     try await connect(phone, time: time, say: say)
     let width = try await phone.capture().width
