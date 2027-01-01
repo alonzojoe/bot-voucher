@@ -156,8 +156,8 @@ Reading a capture takes about 100 milliseconds on the Mac this was built on, so 
 
 - The bot looks at the phone every half second while it waits for a screen, and goes on the moment the screen shows. It gives up after 10 seconds.
 - A product page that shows is still given 2.5 seconds before its amounts are read, because a price can show up after its page.
-- A pass whose screens show at once waits 3.5 seconds in all. With fixed waits it was 6.
-- A run remembers the place of each target item in the cart. The next pass goes there in one scroll instead of walking down half a screen at a time.
+- A pass that finds no match, and whose screens show at once, waits 3.5 seconds in all. With fixed waits it was 6.
+- A run remembers the place of each target item in the cart. The next pass goes to the top and from there to the place in one scroll, instead of walking down half a screen at a time.
 - A capture that has not changed since the last look is not read again.
 
 These numbers come from the tests, where time is handed in. They have not been timed on a real phone yet.

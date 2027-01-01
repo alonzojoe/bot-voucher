@@ -12,7 +12,7 @@ Finding an item far down the cart is slower still. Every pass that does not find
 
 The bot looks at the phone every half second while it waits for a screen, and goes on the moment the screen shows. It gives up after 10 seconds.
 
-A run remembers how far down the cart each target item was found, and the next pass goes straight there.
+A run remembers how far down the cart each target item was found by walking, and the next pass goes to the top and from there to that place in one scroll.
 
 A capture that has not changed since the last look is not read again.
 
@@ -57,3 +57,14 @@ Not seen on the real phone, which was not connected:
 - Whether one scroll of two screens ends where four scrolls of half a screen do. If it does not, the pass falls back to walking down.
 - Whether a capture of a screen that has not changed really has the same pixels. If it never does, nothing is lost but the saving.
 - Whether 2.5 seconds is enough for a price to show. It is the same 3 seconds after the tap as before for a page that opens at once.
+
+What the code review changed:
+
+- The product page is looked at once more right before its amounts are read. Without that, a screen that covered the page during the 2.5 seconds would have been read as no match and its top left corner tapped as if it were the back arrow.
+- A place that no longer holds its item is forgotten, and a place at the very top is not tried, since the walk starts there.
+- Two captures count as the same only when their height matches too.
+
+Known limits:
+
+- An item found on the screen the cart was already showing has no place remembered, because how far down that screen is was not counted.
+- A capture that has not changed is not read a second time, so the second read of a match repeats the first when nothing on the page moved. This rests on macOS reading the same pixels the same way, which was not tested.
