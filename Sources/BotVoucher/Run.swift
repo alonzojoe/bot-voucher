@@ -47,6 +47,7 @@ public func run(
 
     let end = time.now().addingTimeInterval(config.timeLimitMinutes * 60)
     var restsUntil: [String: Date] = [:]
+    let places = CartPlaces()
     var unreadable = 0
     while true {
         var notFound = 0
@@ -54,7 +55,7 @@ public func run(
             guard time.now() < end else { return .timeIsUp }
             if time.now() >= restsUntil[item.item] ?? .distantPast {
                 var notShown: String?
-                switch try await pass(for: item, on: phone, time: time, alarm: alarm) {
+                switch try await pass(for: item, on: phone, time: time, alarm: alarm, remembering: places) {
                 case .verdict(.match(let match)):
                     restsUntil[item.item] = time.now().addingTimeInterval(secondsToRest)
                     say("Match. \(match.summary) It is left alone for \(Int(secondsToRest / 60)) minutes now.")
