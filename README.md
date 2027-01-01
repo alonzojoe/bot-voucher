@@ -57,7 +57,7 @@ Open Shopee on the cart first. Every item checked prints a line with the time an
 
 - On a match the alarm rings on the Mac until Return is pressed. The item is then left alone for an hour, so the same voucher does not ring twice, and the run carries on with the others.
 - A match is only believed when two reads of the page a moment apart give the same amounts.
-- The bot looks at most 10 screens down the cart for a target item. Keep target items near the top.
+- The bot looks at most 10 screens down the cart for a target item. Keep target items near the top. Once an item is found, the run remembers its place.
 - When iPhone Mirroring drops the phone, the run gets it back the way the connect command does.
 - The Mac is kept awake for as long as the run lasts.
 
@@ -150,13 +150,25 @@ A run reads what to watch for from a JSON file. [config.example.json](config.exa
 
 A shop voucher range is refused for now, because the bot cannot read shop vouchers yet.
 
+## How fast it is
+
+Reading a capture takes about 100 milliseconds on the Mac this was built on, so a pass spends nearly all its time waiting for the phone.
+
+- The bot looks at the phone every half second while it waits for a screen, and goes on the moment the screen shows. It gives up after 10 seconds.
+- A product page that shows is still given 2.5 seconds before its amounts are read, because a price can show up after its page.
+- A pass that finds no match, and whose screens show at once, waits 3.5 seconds in all. With fixed waits it was 6.
+- A run remembers the place of each target item in the cart. The next pass goes to the top and from there to the place in one scroll, instead of walking down half a screen at a time.
+- A capture that has not changed since the last look is not read again.
+
+These numbers come from the tests, where time is handed in. They have not been timed on a real phone yet.
+
 ## Tests
 
 `swift test` runs the tests. They read saved captures through a recorded phone, with time and the alarm handed in, so they need no phone, make no sound and do not wait.
 
 ## Plans
 
-Each feature starts with a plan in [docs/specs](docs/specs). The latest is [the watch list](docs/specs/0005-watch-list.md).
+Each feature starts with a plan in [docs/specs](docs/specs). The latest is [faster passes](docs/specs/0006-faster-passes.md).
 
 ## A warning
 
