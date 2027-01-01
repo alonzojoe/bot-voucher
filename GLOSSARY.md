@@ -48,6 +48,14 @@ _Avoid_: Alert, ping
 One trip from the cart to a target item's product page and back, to see whether it is a match.
 _Avoid_: Refresh, poll, attempt, loop
 
+**Look**:
+One capture of the phone and the reading of it.
+_Avoid_: Poll, check, scan
+
+**Place**:
+How far down the cart a target item was last found, in screens from the top.
+_Avoid_: Position, offset, index
+
 **Pace**:
 The wait between one pass and the next.
 _Avoid_: Interval, delay, refresh rate
