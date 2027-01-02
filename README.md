@@ -63,6 +63,22 @@ Open Shopee on the cart first. Every item checked prints a line with the time an
 
 A run stops when its time limit is reached, when no target item was found in a whole round, when the phone showed something it could not read three times in a row, or when iPhone Mirroring could not get the phone back. It says why, in the terminal and in a notification. Control and C stops it at any time.
 
+### The start time
+
+A run can wait for a time of day before it starts watching, for a voucher that comes out at midnight. Name it in the config as `startTime`, in 24 hour form, with or without seconds.
+
+```json
+"startTime": "23:59:30"
+```
+
+- A start time that has already passed today means tomorrow.
+- The run looks for the phone first, so a phone that is not there is found when the run is started and not at the start time.
+- It then says when it will start and how far off that is, and waits. The Mac is kept awake while it does.
+- The time limit counts from the start time, not from when the command was typed.
+- Text that is not a time of day, such as `25:00`, is refused when the config is read.
+
+Without a start time a run starts at once.
+
 ### The run log
 
 Everything a run says is also added to the run log, a plain text file, with the date and time in front. So is every try of the connect command. Lines are only ever added, so earlier runs stay in the file.
@@ -150,7 +166,8 @@ A run reads what to watch for from a JSON file. [config.example.json](config.exa
   "secondsBetweenPasses": 60,
   "timeLimitMinutes": 120,
   "alarmSound": "/Users/me/Music/siren.mp3",
-  "runLog": "/Users/me/bot-voucher.log"
+  "runLog": "/Users/me/bot-voucher.log",
+  "startTime": "23:59:30"
 }
 ```
 
@@ -163,6 +180,7 @@ A run reads what to watch for from a JSON file. [config.example.json](config.exa
 - `timeLimitMinutes` is how long a run may last, 120 unless set.
 - `alarmSound` is a sound file to ring. Left out, the bot rings its own alarm.
 - `runLog` is the file the run log is kept in, `bot-voucher.log` unless set.
+- `startTime` is the time of day a run waits for before it starts watching. Left out, a run starts at once.
 
 A shop voucher range is refused for now, because the bot cannot read shop vouchers yet.
 
@@ -184,7 +202,7 @@ These numbers come from the tests, where time is handed in. They have not been t
 
 ## Plans
 
-Each feature starts with a plan in [docs/specs](docs/specs). The latest are [faster passes](docs/specs/0006-faster-passes.md) and [the run log](docs/specs/0007-run-log.md).
+Each feature starts with a plan in [docs/specs](docs/specs). The latest are [faster passes](docs/specs/0006-faster-passes.md), [the run log](docs/specs/0007-run-log.md) and [the start time](docs/specs/0008-start-time.md).
 
 ## A warning
 
