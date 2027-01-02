@@ -12,12 +12,15 @@ public struct TimeOfDay: Equatable, CustomStringConvertible {
         self.second = second
     }
 
-    /// Reads hours and minutes, with or without seconds, such as 23:59 or 23:59:30.
+    /// Reads hours and minutes, with or without seconds, two digits each, such as 23:59 or 07:05:30.
     public init?(_ text: String) {
-        let parts = text.split(separator: ":", omittingEmptySubsequences: false).map { Int($0) }
-        guard (2...3).contains(parts.count), let hour = parts[0], let minute = parts[1], let second = parts.count == 3 ? parts[2] : 0,
-            (0...23).contains(hour), (0...59).contains(minute), (0...59).contains(second)
+        // Each part is two digits and nothing else, so that a slip such as 07:5 is refused and not read as 07:05.
+        let parts = text.split(separator: ":", omittingEmptySubsequences: false)
+        guard (2...3).contains(parts.count), parts.allSatisfy({ $0.count == 2 && $0.allSatisfy { $0.isASCII && $0.isNumber } })
         else { return nil }
+        let numbers = parts.compactMap { Int($0) }
+        let (hour, minute, second) = (numbers[0], numbers[1], numbers.count == 3 ? numbers[2] : 0)
+        guard (0...23).contains(hour), (0...59).contains(minute), (0...59).contains(second) else { return nil }
         self.init(hour: hour, minute: minute, second: second)
     }
 

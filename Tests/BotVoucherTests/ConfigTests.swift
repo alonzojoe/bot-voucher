@@ -123,7 +123,8 @@ final class ConfigTests: XCTestCase {
     }
 
     func testRefusesAStartTimeThatIsNotATimeOfDay() {
-        for text in ["soon", "25:00", "12:60", "12", "12:30:99", "12:30:", "1:2:3:4", "-1:30"] {
+        // The last five are slips of the hand. Read loosely, 07:5 would start a run 45 minutes before 07:50.
+        for text in ["soon", "25:00", "12:60", "12", "12:30:99", "12:30:", "1:2:3:4", "-1:30", "07:5", "7:05", "+5:30", "007:05", " 07:05"] {
             XCTAssertThrowsError(try Config(json: "{\(watchList), \"startTime\": \"\(text)\"}"), text) {
                 XCTAssertEqual($0 as? ConfigError, .notATimeOfDay(text))
             }
