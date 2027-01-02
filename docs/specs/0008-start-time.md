@@ -35,9 +35,13 @@ The config is tested through JSON. The next moment is tested on a fixed calendar
 
 Tried by hand on the Mac, with iPhone Mirroring closed:
 
-- A config with the start time "half past nine" was refused, with the two forms a start time can take.
+- A config with the start time "half past nine" was refused, with the form a start time takes.
+- A run with a start time two minutes away ended at once, saying that iPhone Mirroring is not open. It did not wait first.
+
+Tried by hand before the run looked for the phone first, and not since, because the wait now needs a phone that is there:
+
 - A run with a start time 8 seconds away said it was waiting, waited the 8 seconds, and wrote both to the run log.
-- A run with a start time one minute in the past said it would wait 1439 minutes, which is tomorrow. Control and C during the wait ended it with its line in the run log.
+- A run with a start time one minute in the past took it to mean tomorrow. Control and C during the wait ended it with its line in the run log.
 
 In the tests:
 
@@ -51,7 +55,19 @@ Changed while building:
 - How far off the start time is was said in minutes only, which gave 1439 minutes. It is said in hours and minutes now.
 - The bot is handed its calendar along with the time, so the tests work out a start time on a fixed one.
 
+What the code review changed:
+
+- Each part of a start time has to be two digits. Read loosely, 07:5 was taken as 07:05, which would start a run 45 minutes before the 07:50 that was meant.
+- The start time is worked out the moment the run is started. Worked out after the phone was got back, a start time a few seconds away could pass in the meantime and be taken to mean tomorrow.
+- The wait is a minute at a time with the clock read again each time, and the run says when the start time has come. The time on that line shows a late start.
+
+Known limits:
+
+- A start time that is a number in the config, without its quotation marks, is refused with a general message that does not name the field.
+- With the lid closed the Mac sleeps, and the run starts when it wakes. Nothing can watch from a sleeping Mac.
+- On a day the clocks go forward, a start time in the hour that is skipped starts at the next time there is.
+
 Not tried:
 
-- A wait of hours, with the Mac's lid closed or the phone dropping out in between.
-- A start time on a day the clocks change. The Philippines does not change its clocks.
+- The wait on a phone that is there, by hand. It is covered by the tests only.
+- A wait of hours, or one with the phone dropping out in between.

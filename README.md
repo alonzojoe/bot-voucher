@@ -65,7 +65,7 @@ A run stops when its time limit is reached, when no target item was found in a w
 
 ### The start time
 
-A run can wait for a time of day before it starts watching, for a voucher that comes out at midnight. Name it in the config as `startTime`, in 24 hour form, with or without seconds.
+A run can wait for a time of day before it starts watching, for a voucher that comes out at midnight. Name it in the config as `startTime`, in 24 hour form, with or without seconds, and with two digits for each part.
 
 ```json
 "startTime": "23:59:30"
@@ -74,8 +74,9 @@ A run can wait for a time of day before it starts watching, for a voucher that c
 - A start time that has already passed today means tomorrow.
 - The run looks for the phone first, so a phone that is not there is found when the run is started and not at the start time.
 - It then says when it will start and how far off that is, and waits. The Mac is kept awake while it does.
+- When the start time has come it says so. The time on that line in the run log shows whether the run started on time, which it will not have if the Mac's lid was closed.
 - The time limit counts from the start time, not from when the command was typed.
-- Text that is not a time of day, such as `25:00`, is refused when the config is read.
+- Text that is not a time of day, such as `25:00` or `7:5`, is refused when the config is read.
 
 Without a start time a run starts at once.
 
