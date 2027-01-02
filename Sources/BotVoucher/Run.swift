@@ -40,18 +40,20 @@ private let unreadableScreensToStop = 3
 public func run(
     _ config: Config, on phone: Phone, time: Time, alarm: Alarm, say: (String) -> Void
 ) async throws -> Stop {
+    // Worked out the moment the run is started. Worked out after the phone is got back, which can take half a
+    // minute, a start time that is seconds away could have passed and be taken to mean tomorrow.
+    let start = config.startTime.map { $0.next(after: time.now(), on: time.calendar) }
+
     // A connection screen is as wide as the window too, but it is the phone's screen that has to be read.
     try await connect(phone, time: time, say: say)
     let width = try await phone.capture().width
     guard width >= narrowestReadableCapture else { throw RunError.captureTooNarrow(width) }
 
-    if let startTime = config.startTime {
+    if let startTime = config.startTime, let start, time.now() < start {
         // The phone is looked for before the wait, so that a phone that is not there is found now and not at
         // the start time. One that drops during the wait is got back by the first pass.
-        let start = startTime.next(after: time.now(), on: time.calendar)
-        let seconds = start.timeIntervalSince(time.now())
-        say("Waiting until \(startTime) to start watching, which is in \(inHoursAndMinutes(seconds)).")
-        try await time.wait(seconds)
+        say("Waiting until \(startTime) to start watching, which is in \(inHoursAndMinutes(start.timeIntervalSince(time.now()))).")
+        try await time.wait(start.timeIntervalSince(time.now()))
     }
 
     let end = time.now().addingTimeInterval(config.timeLimitMinutes * 60)

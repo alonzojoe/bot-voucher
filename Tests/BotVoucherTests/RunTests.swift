@@ -247,6 +247,25 @@ extension RunTests {
         XCTAssertEqual(said, [])
     }
 
+    func testAStartTimeThatComesWhileThePhoneIsGotBackDoesNotBecomeTomorrow() async throws {
+        let phone = PretendShopee(cart: [cartNaming("Apple iPhone 17 Pro Max")], page: try savedCapture("product-page-special-voucher"))
+        phone.inTheWay = try savedCapture("mirroring-iphone-in-use")
+        let waits = Waits()
+        var said: [String] = []
+
+        // The test clock starts at midnight. Getting the phone back takes 8 seconds, which is past the start time.
+        _ = try await BotVoucher.run(
+            try Config(
+                json: #"""
+                    {"watchList": [{"item": "iPhone 17 Pro Max", "afterVoucherPrice": {"highest": 78000}}],
+                     "startTime": "00:00:05", "timeLimitMinutes": 1}
+                    """#),
+            on: phone, time: waits.time, alarm: Rung().alarm, say: { said.append($0) })
+
+        XCTAssertFalse(said.contains { $0.hasPrefix("Waiting until") }, "\(said)")
+        XCTAssertEqual(said.filter { $0.contains("is no match") }.count, 1)
+    }
+
     func testSaysAStartTimeThatIsFarOffInHoursAndMinutes() async throws {
         var said: [String] = []
 
