@@ -297,7 +297,9 @@ extension RunTests {
 
         // The test clock starts at midnight, so half past is 30 minutes away.
         XCTAssertEqual(said.first, "Waiting until 00:30:00 to start watching, which is in 30 minutes.")
-        XCTAssertEqual(waits.all.first, 30 * 60)
+        // A minute at a time, so that the clock is read again all through the wait.
+        XCTAssertEqual(Array(waits.all.prefix(31)).filter { $0 == 60 }.count, 30)
+        XCTAssertEqual(said[1], "The start time has come.")
         // Two passes fit in the two minutes after the start time. Counted from midnight, none would.
         XCTAssertEqual(said.filter { $0.contains("is no match") }.count, 2)
         XCTAssertEqual(stop, .timeIsUp)

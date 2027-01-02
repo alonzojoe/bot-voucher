@@ -53,7 +53,11 @@ public func run(
         // The phone is looked for before the wait, so that a phone that is not there is found now and not at
         // the start time. One that drops during the wait is got back by the first pass.
         say("Waiting until \(startTime) to start watching, which is in \(inHoursAndMinutes(start.timeIntervalSince(time.now()))).")
-        try await time.wait(start.timeIntervalSince(time.now()))
+        // A minute at a time, reading the clock again each time. One long wait would not notice a clock that
+        // was set, and after a night with the lid closed nothing would say how late the run is.
+        while time.now() < start { try await time.wait(min(start.timeIntervalSince(time.now()), 60)) }
+        // Its time in the run log shows whether the run started on time.
+        say("The start time has come.")
     }
 
     let end = time.now().addingTimeInterval(config.timeLimitMinutes * 60)
@@ -112,6 +116,6 @@ public func noMatch(_ item: String, afterVoucherPrice: Int?, specialVoucherSavin
 func inHoursAndMinutes(_ seconds: TimeInterval) -> String {
     let minutes = Int((seconds / 60).rounded(.up))
     func counted(_ count: Int, _ unit: String) -> String { "\(count) \(unit)\(count == 1 ? "" : "s")" }
-    let parts = [(minutes / 60, "hour"), (minutes % 60, "minute")].filter { $0.0 > 0 }.map { counted($0.0, $0.1) }
-    return parts.isEmpty ? "less than a minute" : parts.joined(separator: " and ")
+    return [(minutes / 60, "hour"), (minutes % 60, "minute")].filter { $0.0 > 0 }.map { counted($0.0, $0.1) }
+        .joined(separator: " and ")
 }
