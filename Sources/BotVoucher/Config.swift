@@ -16,7 +16,7 @@ public enum ConfigError: LocalizedError, Equatable {
         case .lowestAboveHighest(let lowest, let highest):
             "A range in the config has its lowest amount, \(lowest), above its highest, \(highest)."
         case .notATimeOfDay(let text):
-            "The start time \(text) in the config is not a time of day. Write it in 24 hour form, such as 23:59 or 23:59:30."
+            "The start time \(text) in the config is not a time of day. Write it in 24 hour form with two digits for each part, such as 23:59 or 07:05:30."
         case .shopVoucherNotReadable:
             "The bot cannot read shop vouchers yet, so it cannot watch for a shop voucher saving. Take that range out of the config."
         }
